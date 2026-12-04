@@ -33,7 +33,7 @@ from aperture_nexus.exceptions import (
     NexusStorageError,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = [
     # Core API — import these
