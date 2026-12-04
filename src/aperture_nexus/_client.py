@@ -21,12 +21,9 @@ messages so callers do not need to handle ApertureDB internals directly.
 import logging
 from typing import Optional, Union
 
+from aperturedb import Connector as sdk_connector
 from aperturedb.CommonLibrary import create_connector
-from aperturedb.Connector import (
-    Connector,
-    UnauthorizedException,
-    UnauthenticatedException,
-)
+from aperturedb.Connector import Connector, UnauthenticatedException
 
 from aperture_nexus.exceptions import NexusConnectionError
 
@@ -34,6 +31,9 @@ logger = logging.getLogger(__name__)
 
 # Standard ApertureDB health-check command.
 _STATUS_QUERY = [{"GetStatus": {}}]
+
+# SDK 1.0.2 can raise this exception when refreshing a legacy session.
+_LEGACY_UNAUTHORIZED = getattr(sdk_connector, "UnauthorizedException", ())
 
 
 def get_connector(db_client: Optional[Connector] = None) -> Connector:
@@ -129,7 +129,7 @@ def validate_connection(connector: Connector) -> None:
             f"Run 'adb-nexus validate' for a full connection check. "
             f"Details: {e}"
         ) from e
-    except UnauthorizedException as e:
+    except _LEGACY_UNAUTHORIZED as e:
         raise NexusConnectionError(
             f"ApertureDB at {target} rejected the credentials (unauthorized). "
             f"Check your APERTUREDB_KEY or username/password. "

@@ -9,7 +9,8 @@ tests/integration/test_client_integration.py.
 import pytest
 from unittest.mock import MagicMock, patch
 
-from aperturedb.Connector import UnauthorizedException, UnauthenticatedException
+from aperturedb import Connector as sdk_connector
+from aperturedb.Connector import UnauthenticatedException
 
 from aperture_nexus._client import (
     get_connector,
@@ -164,10 +165,12 @@ class TestValidateConnection:
         with pytest.raises(NexusConnectionError):
             validate_connection(connector)
 
+    @pytest.mark.skipif(not hasattr(sdk_connector, "UnauthorizedException"),
+                        reason="Only SDK 1.0.2 raises UnauthorizedException")
     def test_raises_on_unauthorized_exception(self):
         """UnauthorizedException → NexusConnectionError (credentials)."""
         connector = _make_connector()
-        connector.query.side_effect = UnauthorizedException("bad token")
+        connector.query.side_effect = sdk_connector.UnauthorizedException("bad token")
         with pytest.raises(NexusConnectionError) as exc_info:
             validate_connection(connector)
 
