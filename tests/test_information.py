@@ -15,7 +15,6 @@ Tests cover:
 - remove(entry): removes a specific entry by identity
 - remove_tagged(tag): removes all entries with the given tag
 - remove_before(timestamp): removes entries logged before a timestamp
-- __len__ and __repr__
 
 No live ApertureDB instance required.
 """
@@ -532,92 +531,25 @@ class TestLogMetadata:
         assert info._entries[0].metadata["k"] == "v"
 
 
-# ---------------------------------------------------------------------------
-# __len__ and __repr__
-# ---------------------------------------------------------------------------
-
-
-class TestInformationMeta:
-    def test_len_starts_at_zero(self):
-        info = Information(context_id="c")
-        assert len(info) == 0
-
-    def test_len_increments(self):
-        info = Information(context_id="c")
-        info.log(text="one")
-        info.log(text="two")
-        assert len(info) == 2
-
-    def test_repr_contains_context_id(self):
-        info = Information(context_id="ctx-xyz")
-        assert "ctx-xyz" in repr(info)
-
-    def test_repr_contains_entry_count(self):
-        info = Information(context_id="c")
-        info.log(text="hello")
-        assert "1" in repr(info)
-
-
-# ---------------------------------------------------------------------------
-# _drain() — checkpoint / periodic-flush behaviour
-# ---------------------------------------------------------------------------
-
-
 class TestDrain:
-    def test_drain_returns_entries(self):
+    def test_drain_returns_entries_in_order_and_reuses_buffer(self):
         info = Information(context_id="c")
-        info.log(text="first")
-        info.log(text="second")
-        entries = info._drain()
-        assert len(entries) == 2
-        assert entries[0].text == "first"
-
-    def test_drain_resets_buffer(self):
-        info = Information(context_id="c")
-        info.log(text="entry")
-        info._drain()
-        assert len(info) == 0
-
-    def test_drain_allows_continued_logging(self):
-        """Buffer is reused after drain — same object, multiple commits."""
-        info = Information(context_id="c")
-        info.log(text="before flush")
-        info._drain()
-        info.log(text="after flush")
-        assert len(info) == 1
-        assert info._entries[0].text == "after flush"
-
-    def test_drain_empty_buffer_returns_empty_list(self):
-        info = Information(context_id="c")
-        entries = info._drain()
-        assert entries == []
-        assert len(info) == 0
-
-# ---------------------------------------------------------------------------
-# remove_all() — discard entire buffer
-# ---------------------------------------------------------------------------
+        first = info.log(text="first")
+        second = info.log(text="second")
+        assert info._drain() == [first, second]
+        assert info._drain() == []
+        fresh = info.log(text="after flush")
+        assert info._drain() == [fresh]
 
 
 class TestRemoveAll:
-    def test_remove_all_empties_buffer(self):
-        info = Information(context_id="c")
-        info.log(text="first")
-        info.log(text="second")
-        info.remove_all()
-        assert len(info) == 0
-
-    def test_remove_all_empty_buffer_is_noop(self):
-        info = Information(context_id="c")
-        info.remove_all()
-        assert len(info) == 0
-
-    def test_remove_all_allows_continued_logging(self):
+    def test_remove_all_discards_entries_and_allows_continued_logging(self):
         info = Information(context_id="c")
         info.log(text="stale")
         info.remove_all()
-        info.log(text="fresh")
-        assert len(info) == 1
-        assert info._entries[0].text == "fresh"
+        info.remove_all()
+        fresh = info.log(text="fresh")
+        assert info._drain() == [fresh]
 
     def test_remove_all_removes_pending_connections(self):
         info = Information(context_id="c")

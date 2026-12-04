@@ -37,6 +37,12 @@ class TestContextConstruction:
         ctx = Context(principal=principal, session_id="sess-123")
         assert ctx.session_id == "sess-123"
         assert ctx.session_name is None
+        assert ctx.principal is principal
+        assert ctx.priority == 0
+        assert ctx.purpose is None
+        assert ctx.organization is None
+        assert ctx.department is None
+        assert ctx.restrictions is None
 
     def test_session_name_only(self, principal):
         ctx = Context(principal=principal, session_name="my-session")
@@ -58,32 +64,15 @@ class TestContextConstruction:
             session_name="s",
             purpose="Q1 analysis",
             organization="AcmeCorp",
+            department="support",
             priority=5,
             restrictions={"local": ["no-pii"], "global": []},
         )
         assert ctx.purpose == "Q1 analysis"
         assert ctx.organization == "AcmeCorp"
+        assert ctx.department == "support"
         assert ctx.priority == 5
         assert ctx.restrictions == {"local": ["no-pii"], "global": []}
-
-    def test_default_priority_is_zero(self, principal):
-        ctx = Context(principal=principal, session_name="s")
-        assert ctx.priority == 0
-
-    def test_default_optional_fields_are_none(self, principal):
-        ctx = Context(principal=principal, session_name="s")
-        assert ctx.purpose is None
-        assert ctx.organization is None
-        assert ctx.department is None
-        assert ctx.restrictions is None
-
-    def test_department_field(self, principal):
-        ctx = Context(
-            principal=principal,
-            session_name="s",
-            department="support",
-        )
-        assert ctx.department == "support"
 
     def test_id_is_auto_generated(self, principal):
         ctx = Context(principal=principal, session_name="s")
@@ -103,11 +92,6 @@ class TestContextConstruction:
                 session_name="s",
                 id="custom-id",  # type: ignore[call-arg]
             )
-
-    def test_principal_stored(self, principal):
-        ctx = Context(principal=principal, session_name="s")
-        assert ctx.principal is principal
-
 
 # ---------------------------------------------------------------------------
 # Validation errors
