@@ -307,6 +307,21 @@ committed correctly.
 > and [contact ApertureData](https://www.aperturedata.io/contact-us) for
 > production licensing.
 
+> **Upgrade note (descriptor-property indexes).** Starting with the next
+> release, Nexus ensures `kind: "ordered"` indexes on the scope properties
+> it stamps on every Descriptor (`context_id`, `session_id`, `user_id`,
+> `department`, `organization`, `session_name`, `purpose`, `commit_id`,
+> `entry_id`, `created_at`). This removes a hidden table scan on every
+> scoped `memory.search(filters=...)`. For embedding models declared in
+> `aperture_nexus.json` the indexes are created up front at schema init
+> (on the first `commit()`, or on an explicit `memory.ensure_schema()`
+> call). Models supplied only at runtime (via
+> `info.log(embedding_model=...)`) fall back to lazy per-class creation
+> on their first commit. Index creation is idempotent in ApertureDB 1.0
+> and safe on upgrade. For very large pre-existing descriptor classes
+> the one-time backfill can take longer than a cold-start on a fresh
+> class.
+
 ---
 
 ## Environment Variables

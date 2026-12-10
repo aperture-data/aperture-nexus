@@ -73,6 +73,17 @@ _CONTENT_CLASSES = {
     for kind in ("Blob", "Image", "Video")
 }
 
+# Properties Nexus stamps on every Descriptor at ingestion that are
+# also reachable via memory.search(filters={...}). Without indexes on
+# these, every scoped semantic search does a full-table pre-filter
+# over the descriptor class before KNN. See audit-nexus-adb-1.0.md §7.
+_DESCRIPTOR_SCOPE_INDEX_PROPERTIES = (
+    "context_id", "session_id", "commit_id", "entry_id",
+    "user_id", "organization", "department",
+    "session_name", "purpose",
+    "created_at",
+)
+
 _CLASS_USER = "NexusUser"
 
 logger = logging.getLogger(__name__)
@@ -361,6 +372,10 @@ class Memory:
         # In-memory task registry for pending/failed async tasks
         self._tasks: dict[str, MemoryTask] = {}
         self._schema_ensured = False
+        # Descriptor classes whose scope-property indexes have been
+        # ensured on this Memory instance. Prevents 10 redundant
+        # CreateIndex calls on every commit() after the first.
+        self._descriptor_props_indexed: set[str] = set()
         # Track which contexts have had their nexus_session_context connection written.
         # Using an in-memory set means first-call-per-context writes the connection;
         # subsequent calls within the same Memory instance are no-ops.
@@ -389,6 +404,29 @@ class Memory:
             cmd = [{'CreateIndex': {'target': 'entity', 'class': cls, 'property': prop, 'kind': 'ordered'}}]
             run_query(self._db, cmd, operation=f"CreateIndex({cls!r}.{prop!r})")
             logger.debug("Ensured index on %s.%s", cls, prop)
+
+        # Pre-create descriptor-side scope-property indexes for the
+        # descriptor classes implied by the configured embedding models.
+        # The vector index itself needs a sample for its dimensions, so
+        # it stays lazy in _ensure_descriptor_set. Property indexes don't
+        # need dimensions, so we can create them up-front; the first
+        # commit per class doesn't pay a hidden CreateIndex burst.
+        # Models supplied at runtime (not in config) still fall back to
+        # the lazy path in _ensure_descriptor_set.
+        models_cfg = self._cfg.models
+        configured_classes = {
+            _dset_name(modality, model)
+            for modality, model in (
+                ("text",    models_cfg.text_embedding),
+                ("image",   models_cfg.image_embedding),
+                ("video",   models_cfg.video_embedding),
+                ("context", models_cfg.text_embedding),
+            )
+            if model
+        }
+        for dset in sorted(configured_classes):
+            self._ensure_descriptor_property_indexes(dset)
+
         self._schema_ensured = True
 
     # ------------------------------------------------------------------
@@ -1761,6 +1799,9 @@ class Memory:
                 raise NexusStorageError(
                     f"Descriptor class {set_name!r} belongs to a different modality."
                 )
+            # Class already has its vector index. Ensure the scope-property
+            # indexes exist too (backfill for installations that predate them).
+            self._ensure_descriptor_property_indexes(set_name)
             return
 
         create_cmd = [{"CreateIndex": {
@@ -1773,6 +1814,31 @@ class Memory:
             "Created descriptor class %r (dims=%d metric=%s engine=%s model=%s)",
             set_name, dimensions, metric, engine, embedding_model,
         )
+        self._ensure_descriptor_property_indexes(set_name)
+
+    def _ensure_descriptor_property_indexes(self, set_name: str) -> None:
+        """Create ordered indexes on every scope property Nexus filters
+        on, idempotently. Called after the vector index is ensured on
+        a descriptor class, and short-circuits after the first run per
+        descriptor class per Memory instance.
+
+        Fresh classes: indexes are built on an empty class (cheap).
+        Existing classes: 1.0 accepts a CreateIndex on a populated
+        descriptor class (duplicates return a passing status via
+        _check_response), but the build cost on a large populated
+        class is not currently measured. If upgrade-path performance
+        matters, ship a measured migration path separately.
+        """
+        if set_name in self._descriptor_props_indexed:
+            return
+        for prop in _DESCRIPTOR_SCOPE_INDEX_PROPERTIES:
+            cmd = [{"CreateIndex": {
+                "target": "descriptor", "class": set_name,
+                "property": prop, "kind": "ordered",
+            }}]
+            run_query(self._db, cmd, operation=f"CreateIndex({set_name!r}.{prop!r})")
+            logger.debug("Ensured descriptor index on %s.%s", set_name, prop)
+        self._descriptor_props_indexed.add(set_name)
 
     def _ensure_descriptor_sets(self, entries: list) -> None:
         """Ensure all required descriptor classes exist before writing."""
