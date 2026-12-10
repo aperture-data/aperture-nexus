@@ -1,7 +1,7 @@
 """
 Integration tests for the adb-nexus CLI against a real ApertureDB instance.
 
-Spins up ApertureDB community edition via Docker (see conftest.py).
+Spins up ApertureDB via Docker (see conftest.py).
 Each test runs in a tmp_path sandbox so no files leak between tests.
 
 Run with:

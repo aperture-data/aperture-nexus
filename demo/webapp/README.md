@@ -20,12 +20,12 @@ works on any git repo on disk.
 
 Pick one.
 
-**Option A — Community edition in Docker (easiest for local dev):**
+**Option A — Local Docker Compose deployment (easiest for local dev):**
 From `aperture-nexus/`:
 ```bash
 docker compose up -d
 ```
-That brings up ApertureDB (community), the Lenz TCP gateway, and the
+That brings up ApertureDB, the Lenz TCP gateway, and the
 Web UI (`http://localhost:8087`). The webapp defaults to this stack
 at `localhost:55556`, `admin`/`admin`.
 

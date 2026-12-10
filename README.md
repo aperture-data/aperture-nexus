@@ -294,7 +294,7 @@ docker compose up -d
 Starts ApertureDB, the Lenz TCP gateway, and the ApertureDB Web UI from the
 published ApertureDB Docker Compose package
 (`aperturedata/aperturedb-compose-single-node`). `APERTUREDB_VERSION` selects
-a release; the default is 1.0.0. Data persists across restarts. aperture-nexus connects on port `55556`
+a release; the default is `latest`. Data persists across restarts. aperture-nexus connects on port `55556`
 by default.
 
 ```
@@ -493,7 +493,7 @@ Tell us what you're building and what would unblock you. We prioritize based on 
 
 aperture-nexus is released under the [MIT License](LICENSE).
 
-> **Note:** This license covers aperture-nexus only. ApertureDB is licensed separately; see the [community edition license](https://www.aperturedata.io/docker-license) and [contact ApertureData](https://www.aperturedata.io/contact-us) for production use.
+> **Note:** This license covers aperture-nexus only. ApertureDB is licensed separately; see the [ApertureDB Docker license](https://www.aperturedata.io/docker-license) and [contact ApertureData](https://www.aperturedata.io/contact-us) for production use.
 
 ---
 

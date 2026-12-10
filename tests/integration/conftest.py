@@ -1,12 +1,12 @@
 """
 Integration test fixtures for aperture-nexus.
 
-Spins up ApertureDB community edition in Docker for the test session,
+Spins up ApertureDB in Docker for the test session,
 registers it as the active ``adb`` configuration, then tears both
 down cleanly — even on test failure.
 
 Lifecycle (session-scoped):
-    1. Start ApertureDB community container (random host port via testcontainers)
+    1. Start ApertureDB container (random host port via testcontainers)
     2. Run  ``adb config create nexus-integ-<hex>`` — all defaults except
        port (dynamic) and ssl=False — and activate it immediately
     3. Memory() / NexusAdmin() resolve the connector through the normal
@@ -127,7 +127,7 @@ def _save_configs(config_path, configs: dict, active: str | None) -> None:
 
 @pytest.fixture(scope="session")
 def aperturedb_container():
-    """Start ApertureDB community edition; yield {host, port, user, password}.
+    """Start ApertureDB; yield {host, port, user, password}.
 
     testcontainers manages the full Docker lifecycle — the container is
     stopped and removed when the ``with`` block exits, regardless of whether
@@ -152,8 +152,11 @@ def aperturedb_container():
 
     with (
         DockerContainer(os.environ.get("NEXUS_TEST_IMAGE",
-                        "aperturedata/aperturedb-community:1.0.0"))
+                        "aperturedata/aperturedb:dev"))
         .with_env("ADB_MASTER_KEY", "admin")
+        .with_env("ADB_DB_ROOT_PATH", "/aperturedb/db")
+        .with_env("ADB_LOG_PATH", "/aperturedb/logs")
+        .with_env("ADB_KVGD_DB_SYNC", "true")
         .with_env("ADB_FORCE_SSL", "false")
         .with_exposed_ports(55555)
     ) as container:
@@ -181,7 +184,7 @@ def adb_config_name(aperturedb_container):
 
     Uses all ``adb config create`` defaults except:
     - port  → dynamic port assigned by the container
-    - ssl   → False  (community edition without TLS)
+    - ssl   → False  (local container without TLS)
 
     The previous active config (if any) is restored on teardown.
     The test config entry is always removed on teardown.

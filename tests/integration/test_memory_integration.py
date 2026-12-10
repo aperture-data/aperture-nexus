@@ -1,7 +1,7 @@
 """
 Integration tests for Memory against a real ApertureDB instance.
 
-Spins up ApertureDB community edition via Docker (see conftest.py).
+Spins up ApertureDB via Docker (see conftest.py).
 Each test is isolated by using unique session_ids and cleans up
 the memories it creates.
 

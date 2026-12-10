@@ -17,7 +17,7 @@ Run:
 
 Prerequisites:
     python -m pip install .
-    docker compose up -d          # community edition, or point at a real instance
+    docker compose up -d          # local Compose deployment
     # Admin credentials in environment (APERTUREDB_KEY or APERTUREDB_USER/PASSWORD)
 
 If the script exits with "Hello, Nexus!" everything is working.
