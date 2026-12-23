@@ -7,7 +7,7 @@ Runnable examples showing how to use aperture-nexus. Each example is self-contai
 From the Nexus checkout, install the package. pip fetches the Python SDK from PyPI:
 
 ```bash
-python -m pip install .
+python -m pip install --upgrade "aperturedb>=1.0.3,<2" .
 adb-nexus init       # or set APERTUREDB_KEY in your environment
 docker compose up -d # start ApertureDB
 ```

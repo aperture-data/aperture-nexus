@@ -176,7 +176,7 @@ aperture-nexus v0.2.1 is not yet on PyPI. Install directly from the repository:
 ```bash
 git clone https://github.com/aperture-data/aperture-nexus
 cd aperture-nexus
-python -m pip install .
+python -m pip install --upgrade "aperturedb>=1.0.3,<2" .
 ```
 
 Requires Python 3.10+ and an `aperturedb` SDK providing `QueryError` and

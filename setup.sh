@@ -52,12 +52,8 @@ ok "Python $PY_VERSION"
 # ---------------------------------------------------------------------------
 step "Installing aperture-nexus"
 
-if "$PYTHON" -c "import aperture_nexus" 2>/dev/null; then
-  ok "aperture-nexus already installed"
-else
-  "$PYTHON" -m pip install --quiet "$(cd "$(dirname "$0")" && pwd)"
-  ok "aperture-nexus installed"
-fi
+"$PYTHON" -m pip install --quiet --upgrade "aperturedb>=1.0.3,<2" "$(cd "$(dirname "$0")" && pwd)"
+ok "aperture-nexus installed"
 
 # ---------------------------------------------------------------------------
 # 3. ApertureDB via Docker Compose

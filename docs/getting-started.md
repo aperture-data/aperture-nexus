@@ -55,7 +55,7 @@ directly:
 ```bash
 git clone https://github.com/aperture-data/aperture-nexus
 cd aperture-nexus
-python -m pip install .
+python -m pip install --upgrade "aperturedb>=1.0.3,<2" .
 ```
 
 To also enable video processing or token-based chunking, use extras:
