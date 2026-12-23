@@ -57,7 +57,7 @@ services:
       additional_contexts:
         sdk_wheel: ${SDK_WHEEL_DIR:-./.sdk-wheel}
     depends_on:
-      aperturedb:
+      occipital:
         condition: service_healthy
       lenz:
         condition: service_healthy

@@ -155,7 +155,7 @@ def aperturedb_container():
     with (
         DockerContainer(os.environ.get("NEXUS_TEST_IMAGE",
                         "aperturedata/aperturedb:dev"))
-        .with_env("ADB_MASTER_KEY", "admin")
+        .with_env("OPT_MASTER_KEY", "admin")
         .with_exposed_ports(55555)
     ) as container:
         host = container.get_container_host_ip()

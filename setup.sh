@@ -81,7 +81,7 @@ if [ "$SKIP_DOCKER" = false ]; then
   # Wait for ApertureDB to accept connections (up to 30s)
   echo -n "   Waiting for ApertureDB to be ready"
   for i in $(seq 1 30); do
-    if docker compose exec -T aperturedb true 2>/dev/null; then
+    if docker compose exec -T occipital true 2>/dev/null; then
       echo
       ok "ApertureDB is accepting connections"
       break
@@ -90,7 +90,7 @@ if [ "$SKIP_DOCKER" = false ]; then
     sleep 1
     if [ "$i" -eq 30 ]; then
       echo
-      fail "ApertureDB did not become ready within 30 seconds. Check 'docker compose logs aperturedb'."
+      fail "ApertureDB did not become ready within 30 seconds. Check 'docker compose logs occipital'."
     fi
   done
 else

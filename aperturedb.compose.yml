@@ -1,7 +1,7 @@
 # Merged into the ApertureDB Docker Compose package by docker-compose.yml.
 # The demo waits until the database and the gateway accept connections.
 services:
-  aperturedb:
+  occipital:
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/55555'"]
       interval: 2s
