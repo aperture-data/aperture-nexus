@@ -292,8 +292,9 @@ docker compose up -d
 
 The published ApertureDB Docker Compose package
 (`aperturedata/aperturedb-compose-single-node`) starts the database, Lenz,
-the proxy and the Web UI. `APERTUREDB_VERSION` selects the release and
-defaults to `latest`. Data persists across restarts.
+the proxy and the Web UI. `APERTUREDB_VERSION` selects the Compose package
+revision listed in the ApertureDB release notes. It defaults to `latest`.
+Data persists across restarts.
 
 For local development, this stack enables plaintext TCP through the proxy
 on `127.0.0.1:55556`. The proxy also accepts native TLS on `127.0.0.1:55557`.

@@ -156,9 +156,6 @@ def aperturedb_container():
         DockerContainer(os.environ.get("NEXUS_TEST_IMAGE",
                         "aperturedata/aperturedb:dev"))
         .with_env("ADB_MASTER_KEY", "admin")
-        .with_env("ADB_DB_ROOT_PATH", "/aperturedb/db")
-        .with_env("ADB_LOG_PATH", "/aperturedb/logs")
-        .with_env("ADB_KVGD_DB_SYNC", "true")
         .with_exposed_ports(55555)
     ) as container:
         host = container.get_container_host_ip()
