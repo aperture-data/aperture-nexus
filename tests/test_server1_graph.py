@@ -43,14 +43,14 @@ def test_unscoped_find_queries_take_each_returned_objects_class():
             {"_class": "Scans", "_uniqueid": "1.0.2"}]}},
         {"FindEntity": {"status": 0, "entities": [
             {"_class": "image:Photos", "_uniqueid": "2.0.1"}]}},
-        {"FindDescriptorBatch": {"status": 0, "entities": [
+        {"FindDescriptor": {"status": 0, "entities": [
             {"_class": "Vectors", "_uniqueid": "3.0.1"}]}},
     ], [])
-    query = [{"FindImage": {}}, {"FindEntity": {}}, {"FindDescriptorBatch": {}}]
+    query = [{"FindImage": {}}, {"FindEntity": {}}, {"FindDescriptor": {}}]
     assert graph._start_points(client, query, 30) == [
         ("image:Photos", "1.0.1"), ("image:Scans", "1.0.2"),
         ("entity:image:Photos", "2.0.1"), ("descriptor:Vectors", "3.0.1")]
-    assert query == [{"FindImage": {}}, {"FindEntity": {}}, {"FindDescriptorBatch": {}}]
+    assert query == [{"FindImage": {}}, {"FindEntity": {}}, {"FindDescriptor": {}}]
     assert graph._find("entity:image:Photos")["FindEntity"]["with_class"] == "image:Photos"
 
 

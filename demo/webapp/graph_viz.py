@@ -112,7 +112,6 @@ NATIVE_FIND = {
     "polygon": "FindPolygon", "frame": "FindFrame", "descriptor": "FindDescriptor",
 }
 _FIND_TO_CLASS = {v: k for k, v in NATIVE_FIND.items()}
-_FIND_TO_CLASS["FindDescriptorBatch"] = "descriptor"
 _HAS_BLOB = set(NATIVE_FIND) - {"entity"}
 _PIXELS = {"image": "image", "bounding_box": "image",
            "frame": "image", "video": "video", "blob": "file"}
