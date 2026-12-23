@@ -17,6 +17,7 @@ from unittest.mock import MagicMock, call, patch
 from aperture_nexus.admin import NexusAdmin, _hash_key
 from aperture_nexus.exceptions import (
     NexusStorageError,
+    NexusPrincipalExistsError,
     NexusValidationError,
 )
 
@@ -98,7 +99,7 @@ class TestCreatePrincipal:
             _find_response(count=1),      # alice already exists
         ]
         admin = _make_admin(mock_connector)
-        with pytest.raises(NexusValidationError, match="already exists"):
+        with pytest.raises(NexusPrincipalExistsError):
             admin.create_principal("alice")
 
     def test_empty_user_id_raises(self, mock_connector):

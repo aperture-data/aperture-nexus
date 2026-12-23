@@ -19,21 +19,19 @@ messages so callers do not need to handle ApertureDB internals directly.
 """
 
 import logging
-from typing import Optional, Union
+from typing import Optional
 
-from aperturedb import Connector as sdk_connector
-from aperturedb.CommonLibrary import create_connector
-from aperturedb.Connector import Connector, UnauthenticatedException
+from aperturedb.CommonLibrary import create_connector, execute_query
+from aperturedb.QueryError import QueryError
+from aperturedb.Connector import Connector
 
+from aperture_nexus._query import AUTH_FAILURE_CODES
 from aperture_nexus.exceptions import NexusConnectionError
 
 logger = logging.getLogger(__name__)
 
 # Standard ApertureDB health-check command.
 _STATUS_QUERY = [{"GetStatus": {}}]
-
-# SDK 1.0.2 can raise this exception when refreshing a legacy session.
-_LEGACY_UNAUTHORIZED = getattr(sdk_connector, "UnauthorizedException", ())
 
 
 def get_connector(db_client: Optional[Connector] = None) -> Connector:
@@ -121,42 +119,19 @@ def validate_connection(connector: Connector) -> None:
     logger.debug("Validating connection to ApertureDB at %s", target)
 
     try:
-        response, _ = connector.query(_STATUS_QUERY)
-    except (ConnectionError, OSError) as e:
-        raise NexusConnectionError(
-            f"ApertureDB at {target} is unreachable. "
-            f"Verify ApertureDB is running and network access is available. "
-            f"Run 'adb-nexus validate' for a full connection check. "
-            f"Details: {e}"
-        ) from e
-    except _LEGACY_UNAUTHORIZED as e:
-        raise NexusConnectionError(
-            f"ApertureDB at {target} rejected the credentials (unauthorized). "
-            f"Check your APERTUREDB_KEY or username/password. "
-            f"Run 'adb-nexus validate' for a full connection check."
-        ) from e
-    except UnauthenticatedException as e:
-        raise NexusConnectionError(
-            f"ApertureDB at {target} could not authenticate. "
-            f"Check your APERTUREDB_KEY or username/password. "
-            f"Run 'adb-nexus validate' for a full connection check."
-        ) from e
+        execute_query(connector, _STATUS_QUERY, raise_on_error=True)
+    except QueryError as e:
+        if e.code in AUTH_FAILURE_CODES:
+            raise NexusConnectionError(
+                f"ApertureDB at {target} could not authenticate. "
+                f"Check your APERTUREDB_KEY or username/password. {e}"
+            ) from e
+        raise NexusConnectionError(f"Connection check for {target} failed. {e}") from e
     except Exception as e:
         raise NexusConnectionError(
             f"Unexpected error while contacting ApertureDB at {target}: {e}. "
             f"Run 'adb-nexus validate' for a full connection check."
         ) from e
-
-    # Inspect the GetStatus response body.
-    status_body = _parse_status_response(response)
-    status_code = status_body.get("status", -1)
-    if status_code != 0:
-        info = status_body.get("info", "no details returned")
-        raise NexusConnectionError(
-            f"ApertureDB at {target} returned a non-zero status during the "
-            f"connection check (status={status_code}, info={info!r}). "
-            f"Run 'adb-nexus validate' for a full connection check."
-        )
 
     logger.debug("ApertureDB connection verified at %s", target)
 
@@ -185,27 +160,3 @@ def connection_description(connector: Connector) -> str:
         return f"{config.host}:{config.port} ({scheme})"
     except AttributeError:
         return "<ApertureDB>"
-
-
-# ---------------------------------------------------------------------------
-# Internal helpers
-# ---------------------------------------------------------------------------
-
-def _parse_status_response(response: list) -> dict:
-    """Extract the GetStatus body from a connector.query() response.
-
-    ApertureDB returns a list of per-command response dicts. For a GetStatus
-    query the first element should have a "GetStatus" key.
-
-    Args:
-        response: Raw response list from ``connector.query()``.
-
-    Returns:
-        The GetStatus body dict, or an empty dict if parsing fails.
-    """
-    if not response or not isinstance(response, list):
-        return {}
-    first = response[0]
-    if not isinstance(first, dict):
-        return {}
-    return first.get("GetStatus", {})

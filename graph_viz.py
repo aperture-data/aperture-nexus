@@ -25,7 +25,7 @@ import json
 import os
 import webbrowser
 
-from aperture_nexus._query import literal as _literal
+from aperture_nexus._query import literal as _literal, run_query
 
 from IPython.display import display, Markdown, IFrame
 
@@ -51,7 +51,7 @@ def get_entities(client, cls, label_prop="name", id_prop="id"):
 
     Returns a list of {"id", "label", "cls", "props"} dicts ready for render_graph.
     """
-    resp, _ = client.query(
+    resp, _ = run_query(client,
         [{"FindEntity": {"with_class": cls, "results": {"all_properties": True}}}])
     ents = resp[0]["FindEntity"].get("entities", [])
     out = []
@@ -79,7 +79,7 @@ def get_edges(client, src_cls, dst_cls, conn_cls, src_ids, id_prop="id"):
                             "is_connected_to": {"ref": 1, "connection_class": conn_cls},
                             "results": {"list": [id_prop]}}},
         ]
-        resp, _ = client.query(q)
+        resp, _ = run_query(client, q)
         for d in resp[1]["FindEntity"].get("entities", []):
             pairs.append((sid, d[id_prop]))
     return pairs
@@ -101,7 +101,7 @@ def get_blobs(client, src_cls, conn_cls, src_ids, id_prop="id", label_prop="name
             {'FindBlob': {'is_connected_to': {'ref': 1, 'connection_class': conn_cls},
                           'results': {'all_properties': True}, 'with_class': 'NexusBlob'}},
         ]
-        resp, _ = client.query(q)
+        resp, _ = run_query(client, q)
         for b in resp[1]["FindBlob"].get("entities", []):
             bid = b.get(id_prop)
             if bid is None:
@@ -120,7 +120,7 @@ def get_blob_data_uri(client, blob_id, id_prop="id"):
     """Fetch a Blob's bytes by id and return a base64 data: URI. Mime type is read
     from the blob's own 'type' property when present (e.g. 'pdf' -> application/pdf),
     falling back to a generic binary type otherwise."""
-    resp, blobs = client.query([{'FindBlob': {'constraints': ['$' + id_prop, '==', _literal(blob_id)],
+    resp, blobs = run_query(client, [{'FindBlob': {'constraints': ['$' + id_prop, '==', _literal(blob_id)],
                                'blobs': True, 'results': {'list': ['type']}, 'with_class': 'NexusBlob'}}])
     if not blobs:
         return None
@@ -146,7 +146,7 @@ def _sniff_mime(blob_bytes):
 def get_image_data_uri(client, image_id, id_prop="id"):
     """Fetch an Image entity's blob by id and return a base64 data: URI, or None
     if no matching image/no blob was found."""
-    resp, blobs = client.query(
+    resp, blobs = run_query(client,
         [{'FindImage': {'constraints': ['$' + id_prop, '==', _literal(image_id)], 'blobs': True, 'with_class': 'NexusImage'}}])
     if not blobs:
         return None
@@ -160,7 +160,7 @@ def get_video_data_uri(client, video_id, id_prop="id"):
     if no matching video/no blob was found. Mime type read from the video's
     'container' property when present (e.g. 'mp4' -> video/mp4), falling back
     to video/mp4 otherwise since that's overwhelmingly the common case."""
-    resp, blobs = client.query([{'FindVideo': {'constraints': ['$' + id_prop, '==', _literal(video_id)],
+    resp, blobs = run_query(client, [{'FindVideo': {'constraints': ['$' + id_prop, '==', _literal(video_id)],
                                'blobs': True, 'results': {'list': ['container']}, 'with_class': 'NexusVideo'}}])
     if not blobs:
         return None
@@ -414,7 +414,7 @@ def get_schema_graph(client):
     list), one edge per connection class (with its live count) — ready for
     render_graph. This is a polished alternative to GetSchema's raw JSON, built from
     the same call, not a separate/fake schema view."""
-    resp, _ = client.query([{"GetSchema": {}}])
+    resp, _ = run_query(client, [{"GetSchema": {}}])
     schema = resp[0].get("GetSchema", {})
 
     def identity(target, name):

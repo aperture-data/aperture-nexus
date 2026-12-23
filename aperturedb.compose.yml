@@ -3,7 +3,7 @@
 services:
   aperturedb:
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/55553'"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/55555'"]
       interval: 2s
       timeout: 2s
       retries: 30
@@ -14,3 +14,9 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
+  http-proxy:
+    # Only the local demo opts into plaintext TCP. Bind it to loopback.
+    environment:
+      TCP_PORT: ${TCP_PORT:?Set the demo TCP port}
+    ports:
+      - "127.0.0.1:${TCP_PORT:?Set the demo TCP port}:55556"

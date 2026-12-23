@@ -6,17 +6,18 @@ Run interactively (pauses at each step, recommended):
     ./demo/run.sh
 
 Ctrl+C at any point cleans up all demo data from ApertureDB before exiting.
-After the demo, explore stored data at http://localhost:8087 (ApertureDB web UI).
+After the demo, explore stored data at https://localhost:8443 (ApertureDB web UI).
 """
 
+from contextlib import closing
 import shutil
 import signal
-import socket
 import sys
 import time
 
 from aperture_nexus import Context, Information, Memory, NexusAdmin
-from aperture_nexus.exceptions import NexusStorageError
+from aperture_nexus._client import get_connector, validate_connection
+from aperture_nexus.exceptions import NexusConnectionError, NexusStorageError
 
 # ── Module-level state — always accessible from the signal handler ────────────
 
@@ -152,24 +153,19 @@ def pause(label="next step"):
 
 # ── Wait for ApertureDB ───────────────────────────────────────────────────────
 
-def _tcp_ready(host, port):
-    try:
-        with socket.create_connection((host, port), timeout=2):
-            return True
-    except OSError:
-        return False
-
-
-def wait_for_aperturedb(host="lenz", port=55551, max_wait=120, interval=2):
-    print(f"  Waiting for ApertureDB", end="", flush=True)
+def wait_for_aperturedb(max_wait=120, interval=2):
+    print("  Waiting for ApertureDB", end="", flush=True)
     deadline = time.monotonic() + max_wait
     while time.monotonic() < deadline:
-        if _tcp_ready(host, port):
+        try:
+            with closing(get_connector()) as client:
+                validate_connection(client)
+        except NexusConnectionError:
+            print(".", end="", flush=True)
+            time.sleep(interval)
+        else:
             print(_c(GREEN, " ready"), flush=True)
-            time.sleep(3)
             return
-        print(".", end="", flush=True)
-        time.sleep(interval)
     print("\n  ✗  ApertureDB did not start in time.")
     sys.exit(1)
 
@@ -343,7 +339,7 @@ def run_demo() -> None:
 
     section("Verify in the ApertureDB web UI")
 
-    print("  1. Open  http://localhost:8087")
+    print("  1. Open  https://localhost:8443")
     print("  2. Log in:  admin  /  admin")
     print("  3. Navigate to  Custom Query")
     print("  4. Paste and run:\n")

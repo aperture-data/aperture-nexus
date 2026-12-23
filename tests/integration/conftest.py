@@ -27,6 +27,7 @@ Skip integration tests without Docker:
     make test
 """
 
+from contextlib import closing
 import json
 import os
 import time
@@ -73,17 +74,18 @@ def _wait_for_aperturedb(host: str, port: int, timeout: float = 90.0) -> None:
     an arbitrary sleep after _wait_for_port.
     """
     from aperturedb.Connector import Connector
+    from aperture_nexus._client import validate_connection
 
     deadline = time.monotonic() + timeout
     last_exc = None
     while time.monotonic() < deadline:
         try:
-            c = Connector(
+            with closing(Connector(
                 host=host, port=port,
                 user="admin", password="admin",
-                use_ssl=False,
-            )
-            c.query([{"GetStatus": {}}])
+                use_ssl=False, retry_max_attempts=1,
+            )) as client:
+                validate_connection(client)
             return
         except Exception as exc:
             last_exc = exc
@@ -157,7 +159,6 @@ def aperturedb_container():
         .with_env("ADB_DB_ROOT_PATH", "/aperturedb/db")
         .with_env("ADB_LOG_PATH", "/aperturedb/logs")
         .with_env("ADB_KVGD_DB_SYNC", "true")
-        .with_env("ADB_FORCE_SSL", "false")
         .with_exposed_ports(55555)
     ) as container:
         host = container.get_container_host_ip()

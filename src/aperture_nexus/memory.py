@@ -50,7 +50,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from aperture_nexus._client import get_connector
-from aperture_nexus._query import literal as _literal
+from aperture_nexus._query import literal as _literal, run_query
 from aperture_nexus.config import load_config
 from aperture_nexus.context import Context
 from aperture_nexus.auth import Principal, validate_credentials
@@ -213,59 +213,11 @@ class ContextResult:
 # ---------------------------------------------------------------------------
 
 
-def _check_response(response, operation: str) -> None:
-    """Raise NexusStorageError if any command in the response failed.
-
-    Handles three ApertureDB response shapes:
-    - Normal list-of-dicts: ``[{"CmdName": {"status": 0, ...}}, ...]``
-    - Bare-dict error: ``{"info": "...", "status": -1}`` returned for
-      schema / parameter errors.
-    - List containing a mix of success dicts and bare-dict errors.
-
-    Only explicit success/conditional-exists statuses are accepted. Error
-    messages never turn a rejected transaction into a successful operation.
-    """
-    if isinstance(response, dict):
-        status = response.get("status", -1)
-        info = response.get("info", "no details") or ""
-        if status in (0, 2):
-            return
-        raise NexusStorageError(
-            f"{operation} failed (status={status}): {info}. "
-            f"Check your ApertureDB connection and schema."
-        )
-    for item in response:
-        for cmd_name, body in item.items():
-            if not isinstance(body, dict):
-                raise NexusStorageError(
-                    f"{operation} failed: unexpected body for {cmd_name!r}: "
-                    f"{body!r}. Check your ApertureDB connection and schema."
-                )
-            status = body.get("status", -1)
-            info = body.get("info", "no details") or ""
-            # Conditional adds can report an existing object with status=2.
-            if status in (0, 2):
-                continue
-            raise NexusStorageError(
-                f"{operation} failed (status={status}): {info}. "
-                f"Check your ApertureDB connection and schema."
-            )
-
-
-def _entity_exists(db, entity_class: str, constraints: list) -> bool:
-    """Return True if at least one entity matching constraints exists."""
-    cmd = [{
-        "FindEntity": {
-            "with_class": entity_class,
-            "constraints": constraints,
-            "results": {"count": True},
-        }
-    }]
-    response, _ = db.query(cmd)
-    if isinstance(response, dict):
-        return False  # error response — entity does not exist
-    body = response[0].get("FindEntity", {})
-    return body.get("count", 0) > 0
+def _content_bytes(body: dict, entity: dict, blobs: list[bytes]) -> bytes:
+    """The SDK checks each absolute index against its command's blob range."""
+    if "blobs_start" not in body or "_blob_index" not in entity:
+        raise NexusStorageError("The database did not identify the file for this record.")
+    return blobs[entity["_blob_index"]]
 
 
 def _to_image_bytes(image: Any) -> bytes:
@@ -421,7 +373,7 @@ class Memory:
         Called automatically on the first ``commit()``. Safe to call
         explicitly at startup to pre-warm the schema before first use.
 
-        Treats an existing index as idempotent success via _check_response.
+        An identical index definition succeeds without rebuilding the index.
         """
         if self._schema_ensured:
             return
@@ -435,8 +387,7 @@ class Memory:
         ]
         for cls, prop in indexes:
             cmd = [{'CreateIndex': {'target': 'entity', 'class': cls, 'property': prop, 'kind': 'ordered'}}]
-            response, _ = self._db.query(cmd)
-            _check_response(response, f"CreateIndex({cls!r}.{prop!r})")
+            run_query(self._db, cmd, operation=f"CreateIndex({cls!r}.{prop!r})")
             logger.debug("Ensured index on %s.%s", cls, prop)
         self._schema_ensured = True
 
@@ -480,19 +431,7 @@ class Memory:
 
         cmd = [{'FindEntity': {'with_class': _CLASS_USER, 'constraints': [
             '$user_id', '==', _literal(user_id)], 'results': {'all_properties': True}}}]
-        try:
-            response, _ = self._db.query(cmd)
-        except Exception as e:
-            raise NexusConnectionError(
-                f"ApertureDB query failed during authentication: {e}. "
-                f"Run 'adb-nexus validate' to check your connection."
-            ) from e
-
-        if isinstance(response, dict):
-            raise NexusConnectionError(
-                f"ApertureDB returned an unexpected response during authentication. "
-                f"Run 'adb-nexus validate' to check your connection."
-            )
+        response, _ = run_query(self._db, cmd, operation="Authentication query")
         body = response[0].get("FindEntity", {})
         entities = body.get("entities", [])
 
@@ -867,8 +806,7 @@ class Memory:
                 }
             },
         ]
-        response, _ = self._db.query(cmd)
-        _check_response(response, f"connect({relationship!r})")
+        run_query(self._db, cmd, operation=f"connect({relationship!r})")
         logger.debug(
             "Connected %r -[%s]-> %r", src_id, relationship, dst_id
         )
@@ -951,18 +889,8 @@ class Memory:
         cmd = [{"FindDescriptor": cmd_body}]
         emb_bytes = _embedding_to_bytes(vector)
 
-        try:
-            response, _ = self._db.query(cmd, [emb_bytes])
-        except Exception as e:
-            raise NexusConnectionError(
-                f"ApertureDB search_contexts query failed: {e}."
-            ) from e
-
-        if not isinstance(response, list) or not response:
-            return []
-        body = response[0].get("FindDescriptor", {})
-        if body.get("status", 0) != 0:
-            return []
+        response, _ = run_query(self._db, cmd, [emb_bytes], operation="Context search")
+        body = response[0]["FindDescriptor"]
 
         results = []
         for desc in body.get("entities", []):
@@ -1117,19 +1045,16 @@ class Memory:
         if commit_id and not any(x is not None for x in (context_id, session_id, before, since)):
             cmd = [{'DeleteEntity': {'with_class': _CLASS_COMMIT,
                                      'constraints': ['$commit_id', '==', _literal(commit_id)]}}]
-            response, _ = self._db.query(cmd)
-            _check_response(response, f"remove_commit_entity({commit_id!r})")
+            run_query(self._db, cmd, operation=f"remove_commit_entity({commit_id!r})")
 
         # Remove NexusContext (and its commits) only when removing by context_id alone
         if context_id and not any(x is not None for x in (commit_id, session_id, before, since)):
             cmd = [{'DeleteEntity': {'with_class': _CLASS_COMMIT,
                                      'constraints': ['$context_id', '==', _literal(context_id)]}}]
-            response, _ = self._db.query(cmd)
-            _check_response(response, f"remove_commits_for_context({context_id!r})")
+            run_query(self._db, cmd, operation=f"remove_commits_for_context({context_id!r})")
             cmd = [{'DeleteEntity': {'with_class': _CLASS_CONTEXT,
                                      'constraints': ['$nexus_ctx_id', '==', _literal(context_id)]}}]
-            response, _ = self._db.query(cmd)
-            _check_response(response, f"remove_context_entity({context_id!r})")
+            run_query(self._db, cmd, operation=f"remove_context_entity({context_id!r})")
 
         # Cascade delete NexusCommit, NexusContext, and NexusSession when
         # removing by session_id alone — mirrors the context_id cascade
@@ -1137,12 +1062,10 @@ class Memory:
             for cls in (_CLASS_COMMIT, _CLASS_CONTEXT):
                 cmd = [{'DeleteEntity': {'with_class': cls,
                                          'constraints': ['$session_id', '==', _literal(session_id)]}}]
-                response, _ = self._db.query(cmd)
-                _check_response(response, f"remove_{cls}_for_session({session_id!r})")
+                run_query(self._db, cmd, operation=f"remove_{cls}_for_session({session_id!r})")
             cmd = [{'DeleteEntity': {'with_class': _CLASS_SESSION,
                                      'constraints': ['$session_id', '==', _literal(session_id)]}}]
-            response, _ = self._db.query(cmd)
-            _check_response(response, f"remove_session_entity({session_id!r})")
+            run_query(self._db, cmd, operation=f"remove_session_entity({session_id!r})")
 
         logger.debug("remove() completed with constraints=%r", constraints)
 
@@ -1151,8 +1074,7 @@ class Memory:
         cmd = [{"GetIndexes": {
             "target": "descriptor", "property": "_blob",
         }}]
-        response, _ = self._db.query(cmd)
-        _check_response(response, "list Nexus descriptor indexes")
+        response, _ = run_query(self._db, cmd, operation="list Nexus descriptor indexes")
         body = response[0].get("GetIndexes", {})
         return sorted({
             index["class"] for index in body.get("indexes", [])
@@ -1164,12 +1086,10 @@ class Memory:
         """Delete all content entities matching the given ApertureDB constraints."""
         for cmd_name in ("DeleteBlob", "DeleteImage", "DeleteVideo"):
             cmd = [{cmd_name: {"with_class": _CONTENT_CLASSES[cmd_name], "constraints": constraints}}]
-            response, _ = self._db.query(cmd)
-            _check_response(response, f"remove/{cmd_name}")
+            run_query(self._db, cmd, operation=f"remove/{cmd_name}")
         for set_name in self._list_nexus_descriptor_sets():
             cmd = [{'DeleteDescriptor': {'with_class': set_name, 'constraints': constraints}}]
-            response, _ = self._db.query(cmd)
-            _check_response(response, f"remove/DeleteDescriptor[{set_name}]")
+            run_query(self._db, cmd, operation=f"remove/DeleteDescriptor[{set_name}]")
 
     def _remove_by_results(self, results: list) -> None:
         """Remove specific content entries identified by SearchResult._entry_id."""
@@ -1245,21 +1165,11 @@ class Memory:
         """Fetch Blob entries (text and raw blobs) for a context."""
         cmd = [{'FindBlob': {'constraints': constraints, 'blobs': True,
                              'results': {'all_properties': True}, 'with_class': 'NexusBlob'}}]
-        try:
-            response, blobs = self._db.query(cmd)
-        except Exception as e:
-            raise NexusConnectionError(
-                f"ApertureDB blob retrieval failed: {e}. "
-                "Run 'adb-nexus validate' to check your connection."
-            ) from e
-        if isinstance(response, dict):
-            return []
-        body = response[0].get("FindBlob", {})
-        blob_start = body.get("blobs_start", 0)
+        response, blobs = run_query(self._db, cmd, operation="blob retrieval")
+        body = response[0]["FindBlob"]
         entries = []
-        for ent in body.get("entities", []):
-            idx = blob_start + ent.get("_blob_index", 0)
-            raw = blobs[idx] if idx < len(blobs) else None
+        for ent in body.get("entities") or []:
+            raw = _content_bytes(body, ent, blobs)
             doc_type = ent.get("document_type", "")
             created_at = datetime.fromisoformat(
                 ent.get("created_at", datetime.utcnow().isoformat())
@@ -1295,21 +1205,11 @@ class Memory:
         """Fetch Image entries for a context."""
         cmd = [{'FindImage': {'constraints': constraints, 'blobs': True,
                               'results': {'all_properties': True}, 'with_class': 'NexusImage'}}]
-        try:
-            response, blobs = self._db.query(cmd)
-        except Exception as e:
-            raise NexusConnectionError(
-                f"ApertureDB image retrieval failed: {e}. "
-                "Run 'adb-nexus validate' to check your connection."
-            ) from e
-        if isinstance(response, dict):
-            return []
-        body = response[0].get("FindImage", {})
-        blob_start = body.get("blobs_start", 0)
+        response, blobs = run_query(self._db, cmd, operation="image retrieval")
+        body = response[0]["FindImage"]
         entries = []
-        for ent in body.get("entities", []):
-            idx = blob_start + ent.get("_blob_index", 0)
-            raw = blobs[idx] if idx < len(blobs) else None
+        for ent in body.get("entities") or []:
+            raw = _content_bytes(body, ent, blobs)
             entries.append(MemoryEntry(
                 modality="image",
                 context_id=context_id,
@@ -1331,21 +1231,11 @@ class Memory:
         """Fetch Video entries for a context."""
         cmd = [{'FindVideo': {'constraints': constraints, 'blobs': True,
                               'results': {'all_properties': True}, 'with_class': 'NexusVideo'}}]
-        try:
-            response, blobs = self._db.query(cmd)
-        except Exception as e:
-            raise NexusConnectionError(
-                f"ApertureDB video retrieval failed: {e}. "
-                "Run 'adb-nexus validate' to check your connection."
-            ) from e
-        if isinstance(response, dict):
-            return []
-        body = response[0].get("FindVideo", {})
-        blob_start = body.get("blobs_start", 0)
+        response, blobs = run_query(self._db, cmd, operation="video retrieval")
+        body = response[0]["FindVideo"]
         entries = []
-        for ent in body.get("entities", []):
-            idx = blob_start + ent.get("_blob_index", 0)
-            raw = blobs[idx] if idx < len(blobs) else None
+        for ent in body.get("entities") or []:
+            raw = _content_bytes(body, ent, blobs)
             entries.append(MemoryEntry(
                 modality="video",
                 context_id=context_id,
@@ -1455,8 +1345,7 @@ class Memory:
             props["department"] = ctx.department
         cmd = [{'AddEntity': {'class': _CLASS_SESSION, 'properties': props,
                               'if_not_found': ['$session_id', '==', _literal(session_id)]}}]
-        response, _ = self._db.query(cmd)
-        _check_response(response, "ensure_session")
+        run_query(self._db, cmd, operation="ensure_session")
 
     def _ensure_context(self, ctx: Context, session_id: str) -> None:
         """Create a NexusContext entity and connect it to its session."""
@@ -1472,8 +1361,7 @@ class Memory:
                 props[attr] = val
         cmd = [{'AddEntity': {'class': _CLASS_CONTEXT, 'properties': props,
                               'if_not_found': ['$nexus_ctx_id', '==', _literal(ctx.id)]}}]
-        response, _ = self._db.query(cmd)
-        _check_response(response, "ensure_context")
+        run_query(self._db, cmd, operation="ensure_context")
 
         if ctx.id not in self._ensured_contexts:
             conn_cmd = [
@@ -1499,8 +1387,7 @@ class Memory:
                     }
                 },
             ]
-            response, _ = self._db.query(conn_cmd)
-            _check_response(response, "nexus_session_context+nexus_user_context")
+            run_query(self._db, conn_cmd, operation="nexus_session_context+nexus_user_context")
             self._ensured_contexts.add(ctx.id)
 
     def _ensure_commit(self, ctx: Context, session_id: str, commit_id: str) -> None:
@@ -1518,8 +1405,7 @@ class Memory:
                 '$nexus_ctx_id', '==', _literal(ctx.id)], '_ref': 2, 'results': {'count': True}}},
             {"AddConnection": {"class": _CONN_CONTEXT_COMMIT, "src": 2, "dst": 1}},
         ]
-        response, _ = self._db.query(cmd)
-        _check_response(response, "ensure_commit")
+        run_query(self._db, cmd, operation="ensure_commit")
 
     def _graph_prefix(self, commit_id: str, ctx_id: str) -> list[dict]:
         """Two leading FindEntity cmds anchoring commit and context.
@@ -1596,8 +1482,7 @@ class Memory:
 
         emb_bytes = _embedding_to_bytes(vector)
         cmd = [{'AddDescriptor': {'class': dset, 'properties': props}}]
-        response, _ = self._db.query(cmd, [emb_bytes])
-        _check_response(response, "write_context_embedding")
+        run_query(self._db, cmd, [emb_bytes], operation="write_context_embedding")
         logger.debug(
             "Wrote context embedding for context_id=%r purpose=%r",
             ctx.id, ctx.purpose,
@@ -1697,14 +1582,14 @@ class Memory:
                     {"AddConnection": {"class": _CONN_DESCRIPTOR_ENTRY,
                                        "src": _REF_DESCRIPTOR, "dst": _REF_CONTENT}},
                 ] + self._graph_links(_REF_CONTENT)
-                response, _ = self._db.query(cmd, [text_bytes, emb_bytes])
-                _check_response(response, "write_text_entry+descriptor")
+                run_query(
+                    self._db, cmd, [text_bytes, emb_bytes], operation="write_text_entry+descriptor"
+                )
             else:
                 cmd = prefix + [
                     {'AddBlob': {'properties': props, '_ref': _REF_CONTENT, 'class': 'NexusBlob'}},
                 ] + self._graph_links(_REF_CONTENT)
-                response, _ = self._db.query(cmd, [text_bytes])
-                _check_response(response, "write_text_entry")
+                run_query(self._db, cmd, [text_bytes], operation="write_text_entry")
 
         # ---- Image -----------------------------------------------------------
         if entry.image is not None:
@@ -1722,14 +1607,14 @@ class Memory:
                     {"AddConnection": {"class": _CONN_DESCRIPTOR_ENTRY,
                                        "src": _REF_DESCRIPTOR, "dst": _REF_CONTENT}},
                 ] + self._graph_links(_REF_CONTENT)
-                response, _ = self._db.query(cmd, [image_bytes, emb_bytes])
-                _check_response(response, "write_image_entry+descriptor")
+                run_query(
+                    self._db, cmd, [image_bytes, emb_bytes], operation="write_image_entry+descriptor"
+                )
             else:
                 cmd = prefix + [
                     {'AddImage': {'properties': props, '_ref': _REF_CONTENT, 'class': 'NexusImage'}},
                 ] + self._graph_links(_REF_CONTENT)
-                response, _ = self._db.query(cmd, [image_bytes])
-                _check_response(response, "write_image_entry")
+                run_query(self._db, cmd, [image_bytes], operation="write_image_entry")
 
         # ---- Video -----------------------------------------------------------
         if entry.video is not None:
@@ -1749,14 +1634,14 @@ class Memory:
                     {"AddConnection": {"class": _CONN_DESCRIPTOR_ENTRY,
                                        "src": _REF_DESCRIPTOR, "dst": _REF_CONTENT}},
                 ] + self._graph_links(_REF_CONTENT)
-                response, _ = self._db.query(cmd, [video_bytes, emb_bytes])
-                _check_response(response, "write_video_entry+descriptor")
+                run_query(
+                    self._db, cmd, [video_bytes, emb_bytes], operation="write_video_entry+descriptor"
+                )
             else:
                 cmd = prefix + [
                     {'AddVideo': {'properties': props, '_ref': _REF_CONTENT, 'class': 'NexusVideo'}},
                 ] + self._graph_links(_REF_CONTENT)
-                response, _ = self._db.query(cmd, [video_bytes])
-                _check_response(response, "write_video_entry")
+                run_query(self._db, cmd, [video_bytes], operation="write_video_entry")
 
         # ---- Raw blob --------------------------------------------------------
         if entry.blob is not None:
@@ -1774,14 +1659,14 @@ class Memory:
                     {"AddConnection": {"class": _CONN_DESCRIPTOR_ENTRY,
                                        "src": _REF_DESCRIPTOR, "dst": _REF_CONTENT}},
                 ] + self._graph_links(_REF_CONTENT)
-                response, _ = self._db.query(cmd, [blob_bytes, emb_bytes])
-                _check_response(response, "write_blob_entry+descriptor")
+                run_query(
+                    self._db, cmd, [blob_bytes, emb_bytes], operation="write_blob_entry+descriptor"
+                )
             else:
                 cmd = prefix + [
                     {'AddBlob': {'properties': props, '_ref': _REF_CONTENT, 'class': 'NexusBlob'}},
                 ] + self._graph_links(_REF_CONTENT)
-                response, _ = self._db.query(cmd, [blob_bytes])
-                _check_response(response, "write_blob_entry")
+                run_query(self._db, cmd, [blob_bytes], operation="write_blob_entry")
 
         # ---- Per-clip video descriptors --------------------------------------
         if entry.video_clip_embeddings is not None and entry.embedding_model:
@@ -1816,9 +1701,9 @@ class Memory:
                 props.update(entry.metadata)
             emb_bytes = _embedding_to_bytes(clip_emb)
             cmd = [{'AddDescriptor': {'class': dset, 'properties': props}}]
-            response, _ = self._db.query(cmd, [emb_bytes])
-            _check_response(
-                response, f"write_video_clip_descriptor(frames {clip_meta['start_frame']}-{clip_meta['stop_frame']})")
+            run_query(
+                self._db, cmd, [emb_bytes], operation=f"write_video_clip_descriptor(frames {clip_meta['start_frame']}-{clip_meta['stop_frame']})"
+            )
 
     def _infer_modality_from_entry(self, entry) -> str:
         """Infer the modality of an entry from its content."""
@@ -1843,8 +1728,9 @@ class Memory:
             "target": "descriptor", "class": set_name,
             "property": "_blob",
         }
-        response, _ = self._db.query([{"GetIndexes": selector}])
-        _check_response(response, f"get descriptor index {set_name!r}")
+        response, _ = run_query(
+            self._db, [{"GetIndexes": selector}], operation=f"get descriptor index {set_name!r}"
+        )
         indexes = response[0].get("GetIndexes", {}).get("indexes", [])
         if indexes:
             definition = next((index for index in indexes if index["kind"] == engine.lower()), None)
@@ -1882,8 +1768,7 @@ class Memory:
             "params": {"dimensions": dimensions, "metric": metric},
             "metadata": {"embeddings_model": embedding_model, "modality": modality},
         }}]
-        response, _ = self._db.query(create_cmd)
-        _check_response(response, f"create descriptor index {set_name!r}")
+        run_query(self._db, create_cmd, operation=f"create descriptor index {set_name!r}")
         logger.debug(
             "Created descriptor class %r (dims=%d metric=%s engine=%s model=%s)",
             set_name, dimensions, metric, engine, embedding_model,
@@ -2159,38 +2044,22 @@ class Memory:
 
         emb_bytes = _embedding_to_bytes(vector)
 
-        try:
-            response, response_blobs = self._db.query(cmd, [emb_bytes])
-        except Exception as e:
-            raise NexusConnectionError(
-                f"ApertureDB search query failed: {e}. "
-                "Run 'adb-nexus validate' to check your connection."
-            ) from e
-
-        # ApertureDB may return a bare dict (not a list) when the descriptor
-        # set does not exist or the query is malformed. Treat as empty.
-        if not isinstance(response, list) or not response:
-            return []
-        desc_body = response[0].get("FindDescriptor", {})
-        if desc_body.get("status", 0) != 0:
-            return []
+        response, response_blobs = run_query(
+            self._db, cmd, [emb_bytes], operation="Vector search query"
+        )
+        desc_body = response[0]["FindDescriptor"]
         descriptors = desc_body.get("entities", [])
 
         # Build entry_id → content bytes lookup from the second hop.
         # Order in the second response is NOT guaranteed to match KNN
         # rank order, so we key by entry_id and re-associate below.
         content_by_entry: dict[str, bytes] = {}
-        if return_content and len(response) > 1:
-            content_body = response[1].get(find_content_cmd, {})
-            content_entities = content_body.get("entities", [])
-            blob_start = content_body.get("blobs_start", 0)
-            for ent in content_entities:
+        if return_content:
+            content_body = response[1][find_content_cmd]
+            for ent in content_body.get("entities") or []:
                 entry_id = ent.get("entry_id")
-                if not entry_id:
-                    continue
-                idx = blob_start + ent.get("_blob_index", 0)
-                if idx < len(response_blobs):
-                    content_by_entry[entry_id] = response_blobs[idx]
+                if entry_id:
+                    content_by_entry[entry_id] = _content_bytes(content_body, ent, response_blobs)
 
         results = []
         for desc in descriptors:
@@ -2271,17 +2140,7 @@ class Memory:
             )
 
         cmd = [{name: _body(name)} for name, _ in selected]
-        try:
-            response, _ = self._db.query(cmd)
-        except Exception as e:
-            raise NexusConnectionError(
-                f"ApertureDB metadata search failed: {e}. "
-                "Run 'adb-nexus validate' to check your connection."
-            ) from e
-
-        if isinstance(response, dict):
-            return []
-
+        response, _ = run_query(self._db, cmd, operation="Metadata search")
         results = []
         for resp_item, (cmd_name, fixed_modality) in zip(response, selected):
             body = resp_item.get(cmd_name, {})

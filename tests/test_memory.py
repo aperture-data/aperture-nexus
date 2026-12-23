@@ -30,6 +30,7 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
+from aperturedb.types import QueryResults
 
 from aperture_nexus.admin import _hash_key
 from aperture_nexus.auth import Principal
@@ -59,6 +60,17 @@ def _find_descriptor_set_response(count: int = 0) -> tuple:
     return ([{"GetIndexes": {"status": 0, "indexes": [{"kind": "hnsw"}] * count}}], [])
 
 
+def _capture_writes(captured):
+    """Record submitted transactions and return a result for every command."""
+    def capture(commands, blobs):
+        captured.append(commands)
+        if len(commands) == 1 and "GetIndexes" in commands[0]:
+            return _find_descriptor_set_response(count=1)
+        return ([{next(iter(command)): {"status": 0}} for command in commands], [])
+
+    return capture
+
+
 def _find_descriptor_response(
     descriptors: list | None = None, distances: list | None = None
 ) -> tuple:
@@ -73,7 +85,7 @@ def _find_descriptor_response(
                 ent["_distance"] = distances[i]
             entities.append(ent)
         body["entities"] = entities
-    return ([{"FindDescriptor": body}], [])
+    return ([{"FindDescriptor": body}, {"FindBlob": {"status": 0, "entities": []}}], [])
 
 
 def _ok_response(cmd_name: str = "AddEntity") -> tuple:
@@ -217,11 +229,8 @@ class TestCommit:
         mock_connector.query.side_effect = [
             _ok_response("AddEntity"),  # ensure_session (if_not_found)
             _ok_response("AddEntity"),  # ensure_context (if_not_found)
-            ([{"FindEntity": {"status": -1, "info": "schema error"}},
-              {"FindEntity": {"status": 0}},
-              {"FindEntity": {"status": 0}},
-              {"AddConnection": {"status": 0}},
-              {"AddConnection": {"status": 0}}], []),  # session_context+user_context fails
+            (QueryResults([], {"version": 3, "status": 400, "outcome": "rejected",
+                               "code": "invalid_query"}), []),
         ]
         memory = _make_memory(mock_connector)
         ctx = _make_ctx()
@@ -264,18 +273,23 @@ class TestCommit:
             _ok_response("AddEntity"),  # ensure_context
             _ok_conn_response(),        # session_context + user_context connections
             _ok_commit_response(),      # ensure_commit
-            ([{"FindEntity": {"status": 0}},
-              {"FindEntity": {"status": 0}},
-              {"AddBlob": {"status": -1, "info": "conflict"}},
-              {"AddConnection": {"status": 0}},
-              {"AddConnection": {"status": 0}}], []),  # blob write fails
+            (QueryResults([
+                {"FindEntity": {"status": 0}},
+                {"FindEntity": {"status": 0}},
+                {"AddBlob": {"status": -1, "info": "conflict"}},
+                {"AddConnection": None},
+                {"AddConnection": None},
+            ], {"version": 3, "status": 422, "outcome": "rolled_back",
+                "code": "invalid_command"}), []),  # blob write fails
         ]
         memory = _make_memory(mock_connector)
         ctx = _make_ctx()
         info = _make_info(ctx)
         info.log(text="hello")
-        with pytest.raises(NexusStorageError, match="conflict"):
+        with pytest.raises(NexusStorageError, match="conflict") as failure:
             memory.commit(ctx, info)
+        assert failure.value.__cause__.command_index == 2
+        assert failure.value.__cause__.command == "AddBlob"
 
     def test_metadata_included_in_blob_props(self, mock_connector):
         """metadata from log() is forwarded as ApertureDB properties."""
@@ -538,15 +552,7 @@ class TestVideoClipEmbeddings:
         clip_emb = np.ones(64, dtype=np.float32)
         captured_cmds = []
 
-        def _capture(cmd, blobs=None):
-            captured_cmds.append(cmd)
-            if any("GetIndexes" in c for c in cmd):
-                return _find_descriptor_set_response(count=1)
-            if any("FindEntity" in c for c in cmd):
-                return _find_response(count=1)
-            return _ok_response(list(cmd[0].keys())[0])
-
-        mock_connector.query.side_effect = _capture
+        mock_connector.query.side_effect = _capture_writes(captured_cmds)
 
         memory = _make_memory(mock_connector)
         ctx = _make_ctx()
@@ -762,6 +768,17 @@ class TestSearch:
         assert len(results) == 1
         assert results[0].context_id == "c-1"
         assert results[0].score == pytest.approx(0.95)
+
+    def test_vector_search_uses_absolute_blob_positions(self, mock_connector):
+        mock_connector.query.return_value = ([
+            {"FindDescriptor": {"status": 0, "blobs_start": 0, "returned": 1,
+                                "entities": [{"entry_id": "text-1", "_blob_index": 0}]}},
+            {"FindBlob": {"status": 0, "blobs_start": 1, "returned": 1,
+                          "entities": [{"entry_id": "text-1", "_blob_index": 1}]}},
+        ], [b"descriptor", b"article"])
+        memory = _make_memory(mock_connector)
+        result, = memory.search(query=np.ones(64, dtype=np.float32), modality="text")
+        assert result.content == b"article"
 
     def test_vector_search_respects_min_score(self, mock_connector):
         descriptors = [
@@ -1065,10 +1082,10 @@ class TestRemove:
             memory.remove(commit_id="")
 
     def test_storage_error_propagated(self, mock_connector):
-        mock_connector.query.side_effect = [
-            _find_dset_response([]),
-            ([{"DeleteBlob": {"status": -1, "info": "gone"}}], []),
-        ]
+        mock_connector.query.return_value = QueryResults([
+            {"DeleteBlob": {"status": -1, "info": "gone"}},
+        ], {"version": 3, "status": 422, "outcome": "rejected",
+            "code": "invalid_command"}), []
         memory = _make_memory(mock_connector)
         with pytest.raises(NexusStorageError, match="gone"):
             memory.remove(commit_id="cid-x")
@@ -1174,6 +1191,11 @@ class TestRetrieve:
         assert entries[0].data == blob_bytes
         assert entries[0].document_type == "pdf"
         assert entries[0].text is None
+
+    def test_does_not_assign_an_unidentified_file_to_a_record(self, mock_connector):
+        mock_connector.query.return_value = _find_blob_response([{}], [b"unidentified"])
+        with pytest.raises(NexusStorageError, match="identify the file"):
+            _make_memory(mock_connector).retrieve("ctx-2")
 
     def test_retrieves_image_entry(self, mock_connector):
         img_bytes = b"\x89PNG\r\n"
@@ -1412,7 +1434,8 @@ class TestEnsureDescriptorSet:
 
     def test_find_error_raises_storage_error(self, mock_connector):
         mock_connector.query.side_effect = [
-            ([{"GetIndexes": {"status": -1, "info": "internal error"}}], []),
+            (QueryResults([], {"version": 3, "status": 500, "outcome": "rejected",
+                               "code": "internal_error"}), []),
         ]
         memory = _make_memory(mock_connector)
         vec = np.ones(128, dtype=np.float32)
@@ -1571,15 +1594,7 @@ class TestAtomicDescriptorWrite:
         """Text entry with embedding: [AddBlob+AddDescriptor+AddConnection] in one call."""
         captured = []
 
-        def _capture(cmd, blobs=None):
-            captured.append(cmd)
-            if any("GetIndexes" in c for c in cmd):
-                return _find_descriptor_set_response(count=1)
-            if any("FindEntity" in c for c in cmd):
-                return _find_response(count=1)
-            return ([{k: {"status": 0} for k in c} for c in cmd], [])
-
-        mock_connector.query.side_effect = _capture
+        mock_connector.query.side_effect = _capture_writes(captured)
         memory = _make_memory(mock_connector)
         ctx = _make_ctx()
         info = _make_info(ctx)
@@ -1605,15 +1620,7 @@ class TestAtomicDescriptorWrite:
 
         captured = []
 
-        def _capture(cmd, blobs=None):
-            captured.append(cmd)
-            if any("GetIndexes" in c for c in cmd):
-                return _find_descriptor_set_response(count=1)
-            if any("FindEntity" in c for c in cmd):
-                return _find_response(count=1)
-            return ([{k: {"status": 0} for k in c} for c in cmd], [])
-
-        mock_connector.query.side_effect = _capture
+        mock_connector.query.side_effect = _capture_writes(captured)
         memory = _make_memory(mock_connector)
         ctx = _make_ctx()
         info = _make_info(ctx)
@@ -1636,15 +1643,7 @@ class TestAtomicDescriptorWrite:
         """The nexus_descriptor_entry AddConnection in the atomic write has correct refs."""
         captured = []
 
-        def _capture(cmd, blobs=None):
-            captured.append(cmd)
-            if any("GetIndexes" in c for c in cmd):
-                return _find_descriptor_set_response(count=1)
-            if any("FindEntity" in c for c in cmd):
-                return _find_response(count=1)
-            return ([{k: {"status": 0} for k in c} for c in cmd], [])
-
-        mock_connector.query.side_effect = _capture
+        mock_connector.query.side_effect = _capture_writes(captured)
         memory = _make_memory(mock_connector)
         ctx = _make_ctx()
         info = _make_info(ctx)
@@ -1669,13 +1668,7 @@ class TestAtomicDescriptorWrite:
         """Text entry without embedding: AddBlob is present with no AddDescriptor."""
         captured = []
 
-        def _capture(cmd, blobs=None):
-            captured.append(cmd)
-            if any("FindEntity" in c for c in cmd):
-                return _find_response(count=1)
-            return _ok_response(list(cmd[0].keys())[0])
-
-        mock_connector.query.side_effect = _capture
+        mock_connector.query.side_effect = _capture_writes(captured)
         memory = _make_memory(mock_connector)
         ctx = _make_ctx()
         info = _make_info(ctx)
@@ -1694,13 +1687,7 @@ class TestAtomicDescriptorWrite:
         """organization and department from the principal land on content entities."""
         captured = []
 
-        def _capture(cmd, blobs=None):
-            captured.append(cmd)
-            if any("FindEntity" in c for c in cmd):
-                return _find_response(count=1)
-            return _ok_response(list(cmd[0].keys())[0])
-
-        mock_connector.query.side_effect = _capture
+        mock_connector.query.side_effect = _capture_writes(captured)
         memory = _make_memory(mock_connector)
         from aperture_nexus.auth import Principal
         principal = Principal(
@@ -1732,13 +1719,7 @@ class TestAtomicDescriptorWrite:
         """
         captured = []
 
-        def _capture(cmd, blobs=None):
-            captured.append(cmd)
-            if any("FindEntity" in c for c in cmd):
-                return _find_response(count=1)
-            return _ok_response(list(cmd[0].keys())[0])
-
-        mock_connector.query.side_effect = _capture
+        mock_connector.query.side_effect = _capture_writes(captured)
         memory = _make_memory(mock_connector)
         ctx = _make_ctx(session_name="my-session")
         ctx.purpose = "help debug a rate-limiter"
@@ -1765,15 +1746,7 @@ class TestAtomicDescriptorWrite:
         """
         captured = []
 
-        def _capture(cmd, blobs=None):
-            captured.append(cmd)
-            if any("GetIndexes" in c for c in cmd):
-                return _find_descriptor_set_response(count=1)
-            if any("FindEntity" in c for c in cmd):
-                return _find_response(count=1)
-            return ([{k: {"status": 0} for k in c} for c in cmd], [])
-
-        mock_connector.query.side_effect = _capture
+        mock_connector.query.side_effect = _capture_writes(captured)
         memory = _make_memory(mock_connector)
         from aperture_nexus.auth import Principal
         principal = Principal(
@@ -2060,21 +2033,7 @@ class TestContextEmbedding:
         vec = np.ones(dim, dtype=np.float32)
         captured_cmds: list = []
 
-        def _capture(cmd, blobs=None):
-            captured_cmds.append(cmd)
-            if any("AddEntity" in c for c in cmd):
-                return _ok_response("AddEntity")
-            if any("GetIndexes" in c for c in cmd):
-                return _find_descriptor_set_response(count=1)
-            if any("FindEntity" in c and "AddConnection" in c
-                   for c in cmd) or (
-                    len(cmd) == 3 and "AddConnection" in cmd[-1]):
-                return _ok_conn_response()
-            if any("AddBlob" in c or "AddImage" in c for c in cmd):
-                return _ok_atomic_write_response("AddBlob")
-            return _ok_response("AddDescriptor")
-
-        mock_connector.query.side_effect = _capture
+        mock_connector.query.side_effect = _capture_writes(captured_cmds)
 
         memory = _make_memory(mock_connector)
         memory._cfg.models.text_embedding = "ViT-B/16"

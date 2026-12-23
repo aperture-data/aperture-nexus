@@ -34,6 +34,7 @@ os.environ.setdefault(
 )
 
 from aperture_nexus import Context, Information, Memory, NexusAdmin  # noqa: E402
+from aperture_nexus.exceptions import NexusPrincipalExistsError  # noqa: E402
 
 LOG = logging.getLogger("nexus-demo.ingest_git")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s")
@@ -174,9 +175,7 @@ def _ensure_principal(admin: NexusAdmin, user_id: str, user_name: str) -> str:
             organization=DEMO_WORKSPACE, department="git-history",
         )
         LOG.info("created principal %r", user_id)
-    except Exception as e:
-        if "already exists" not in str(e).lower():
-            raise
+    except NexusPrincipalExistsError:
         key = admin.rotate_key(user_id=user_id)
         LOG.info("rotated key for existing principal %r", user_id)
     key_file.write_text(key)

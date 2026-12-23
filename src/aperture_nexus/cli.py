@@ -149,9 +149,8 @@ def validate(
     typer.echo("Config: OK")
 
     try:
-        from aperture_nexus._client import get_connector
-        db = get_connector(None)
-        response, _ = db.query([{"GetSchema": {}}])
+        from aperture_nexus._client import get_connector, validate_connection
+        validate_connection(get_connector())
         typer.echo("ApertureDB connection: OK")
     except Exception as e:
         typer.echo(f"ApertureDB connection failed: {e}", err=True)

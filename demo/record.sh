@@ -49,11 +49,12 @@ wait_for_aperturedb() {
         if python3 -c "
 import json, os
 from aperturedb.Connector import Connector
+from aperture_nexus._client import validate_connection
 cfg = json.loads(os.environ['APERTUREDB_JSON'])
 c = Connector(host=cfg['host'], port=cfg['port'],
               user=cfg['username'], password=cfg['password'],
               use_ssl=False)
-c.query([{'GetStatus': {}}])
+validate_connection(c)
 " 2>/dev/null; then
             echo -e "${RESET}"
             return 0

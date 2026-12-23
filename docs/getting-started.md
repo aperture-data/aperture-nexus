@@ -31,15 +31,15 @@ the web UI). While the demo is running you can explore stored data at
 
 ### Version compatibility
 
-aperture-nexus is tested against the following versions. The Docker Compose
-stack supplies the server. pip installs the Python SDK from PyPI as a
-dependency of Nexus.
+Use a server and SDK that support structured query errors. If you have both
+repositories checked out side by side, install the matching SDK and Nexus
+from the Nexus directory with `python -m pip install ../aperturedb-python .`.
 
-| Component | Required | Tested on |
-|-----------|----------|-----------|
-| ApertureDB server | 1.0.0 or later | 1.0.0 |
-| `aperturedb` Python SDK | 1.0.2 or later | 1.0.2, 1.0.3 |
-| Python | 3.10 or later | 3.10, 3.11 |
+| Component | Required |
+|-----------|----------|
+| ApertureDB server | Protocol v3 with response headers and command results aligned by array position |
+| `aperturedb` Python SDK | 1.0.3 or later with `QueryError` and `execute_query(..., raise_on_error=True)` |
+| Python | 3.10 or later |
 
 This release uses the server 1.0 typed classes, expression constraints and
 vector index API. Older servers are not supported. Upgrade the server and
@@ -80,8 +80,8 @@ your situation:
 docker compose up -d
 ```
 
-This starts ApertureDB, the Lenz gateway, and the web UI at
-`http://localhost:8087`.
+The local demo publishes plaintext TCP on `127.0.0.1:55556`, native TLS on
+`127.0.0.1:55557` and the web UI at `https://localhost:8443`.
 
 **Existing or cloud ApertureDB instance:**
 
@@ -92,7 +92,7 @@ Set your connection via environment variable and skip the Docker step:
 export APERTUREDB_KEY="adbp_..."
 
 # Or JSON config for a remote instance
-export APERTUREDB_JSON='{"host":"your-host","port":55556,"username":"...","password":"...","use_ssl":true}'
+export APERTUREDB_JSON='{"host":"your-host","port":55555,"username":"...","password":"...","use_ssl":true}'
 ```
 
 See the [ApertureDB documentation](https://docs.aperturedata.io) for

@@ -9,14 +9,12 @@ tests/integration/test_client_integration.py.
 import pytest
 from unittest.mock import MagicMock, patch
 
-from aperturedb import Connector as sdk_connector
-from aperturedb.Connector import UnauthenticatedException
+from aperturedb.QueryError import QueryError
 
 from aperture_nexus._client import (
     get_connector,
     validate_connection,
     connection_description,
-    _parse_status_response,
 )
 from aperture_nexus.exceptions import NexusConnectionError
 
@@ -145,7 +143,7 @@ class TestValidateConnection:
         connector.query.return_value = (_status_ok_response(), [])
         # Should not raise
         validate_connection(connector)
-        connector.query.assert_called_once_with([{"GetStatus": {}}])
+        connector.query.assert_called_once_with([{"GetStatus": {}}], [])
 
     def test_raises_on_connection_error(self):
         """ConnectionError from connector.query → NexusConnectionError."""
@@ -154,9 +152,10 @@ class TestValidateConnection:
         with pytest.raises(NexusConnectionError) as exc_info:
             validate_connection(connector)
 
-        msg = str(exc_info.value)
-        assert "unreachable" in msg.lower()
-        assert "adb-nexus validate" in msg
+        error = exc_info.value.__cause__
+        assert isinstance(error, QueryError)
+        assert error.__cause__ is connector.query.side_effect
+        assert error.command_index is None
 
     def test_raises_on_os_error(self):
         """OSError (e.g. network unreachable) → NexusConnectionError."""
@@ -165,28 +164,17 @@ class TestValidateConnection:
         with pytest.raises(NexusConnectionError):
             validate_connection(connector)
 
-    @pytest.mark.skipif(not hasattr(sdk_connector, "UnauthorizedException"),
-                        reason="Only SDK 1.0.2 raises UnauthorizedException")
-    def test_raises_on_unauthorized_exception(self):
-        """UnauthorizedException → NexusConnectionError (credentials)."""
+    @pytest.mark.parametrize("code", ["unauthenticated", "token_expired"])
+    def test_credentials_rejection_preserves_the_sdk_error(self, code):
         connector = _make_connector()
-        connector.query.side_effect = sdk_connector.UnauthorizedException("bad token")
-        with pytest.raises(NexusConnectionError) as exc_info:
+        error = QueryError.from_header({
+            "version": 3, "status": 401, "outcome": "rejected", "code": code,
+        })
+        connector.query.side_effect = error
+        with pytest.raises(NexusConnectionError, match="could not authenticate") as failure:
             validate_connection(connector)
-
-        msg = str(exc_info.value)
-        assert "unauthorized" in msg.lower() or "credentials" in msg.lower()
-
-    def test_raises_on_unauthenticated_exception(self):
-        """UnauthenticatedException → NexusConnectionError (credentials)."""
-        connector = _make_connector()
-        connector.query.side_effect = UnauthenticatedException(
-            "not authenticated")
-        with pytest.raises(NexusConnectionError) as exc_info:
-            validate_connection(connector)
-
-        msg = str(exc_info.value)
-        assert "authenticate" in msg.lower() or "credentials" in msg.lower()
+        assert failure.value.__cause__ is error
+        connector.query.assert_called_once()
 
     def test_raises_on_unexpected_query_exception(self):
         """Unexpected exception from query → NexusConnectionError."""
@@ -226,7 +214,7 @@ class TestValidateConnection:
         with pytest.raises(NexusConnectionError) as exc_info:
             validate_connection(connector)
 
-        assert exc_info.value.__cause__ is original
+        assert exc_info.value.__cause__.__cause__ is original
 
     def test_empty_response_raises(self):
         """An empty response list (no GetStatus body) → NexusConnectionError."""
@@ -278,38 +266,3 @@ class TestConnectionDescription:
         assert "supersecret" not in desc
         assert "mytoken" not in desc
         assert "admin" not in desc
-
-
-# ---------------------------------------------------------------------------
-# _parse_status_response (internal helper)
-# ---------------------------------------------------------------------------
-
-class TestParseStatusResponse:
-    def test_extracts_get_status_body(self):
-        response = [{"GetStatus": {"status": 0, "info": "ok"}}]
-        result = _parse_status_response(response)
-        assert result == {"status": 0, "info": "ok"}
-
-    def test_returns_empty_dict_for_empty_list(self):
-        assert _parse_status_response([]) == {}
-
-    def test_returns_empty_dict_for_none(self):
-        assert _parse_status_response(None) == {}
-
-    def test_returns_empty_dict_when_no_get_status_key(self):
-        response = [{"AddEntity": {"status": 0}}]
-        result = _parse_status_response(response)
-        assert result == {}
-
-    def test_returns_empty_dict_for_non_dict_element(self):
-        result = _parse_status_response(["not a dict"])
-        assert result == {}
-
-    def test_uses_first_element_only(self):
-        """Only the first response element is inspected."""
-        response = [
-            {"GetStatus": {"status": 0}},
-            {"GetStatus": {"status": -1}},  # second element ignored
-        ]
-        result = _parse_status_response(response)
-        assert result == {"status": 0}

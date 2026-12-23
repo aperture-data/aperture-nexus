@@ -81,6 +81,10 @@ class NexusValidationError(NexusError):
     """
 
 
+class NexusPrincipalExistsError(NexusValidationError):
+    """A principal with this user ID already exists."""
+
+
 class NexusConnectionError(NexusError):
     """
     Raised when aperture-nexus cannot connect to ApertureDB.
@@ -137,18 +141,9 @@ class NexusProcessingError(NexusError):
 
 class NexusStorageError(NexusError):
     """
-    Raised when ApertureDB rejects a write operation.
+    ApertureDB rejected a request or could not return a result.
 
-    Common causes:
-    - ApertureDB schema constraint violation
-    - Duplicate entity with unique constraint
-    - Write quota exceeded
-    - ApertureDB returned an error status for a query
-
-    Example:
-        >>> memory.commit(ctx, info)
-        NexusStorageError: ApertureDB rejected the write operation.
-        Status: -1. Details: <ApertureDB error message>.
-        Check your schema and retry. If the problem persists, run
-        'adb-nexus validate' to verify your connection and schema.
+    The chained QueryError provides the status, optional error code and
+    zero-based command index when available. Check saved changes before
+    retrying an operation that made multiple requests.
     """

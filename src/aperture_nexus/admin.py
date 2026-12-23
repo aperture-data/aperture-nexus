@@ -30,11 +30,11 @@ import secrets
 from typing import Optional
 
 from aperture_nexus._client import get_connector
-from aperture_nexus._query import literal as _literal
+from aperture_nexus._query import literal as _literal, run_query
 from aperture_nexus.auth import validate_credentials
 from aperture_nexus.config import load_config
 from aperture_nexus.exceptions import (
-    NexusStorageError,
+    NexusPrincipalExistsError,
     NexusValidationError,
 )
 
@@ -52,39 +52,6 @@ def _hash_key(api_key: str) -> str:
     return hashlib.sha256(api_key.encode("utf-8")).hexdigest()
 
 
-def _check_response(response, operation: str) -> None:
-    """Raise NexusStorageError if any command in the response failed.
-
-    Handles three ApertureDB response shapes: list-of-dicts, bare-dict
-    error, and mixed. Treats "already exists" messages as idempotent
-    success so conditional adds and index creation stay idempotent.
-    """
-    if isinstance(response, dict):
-        status = response.get("status", -1)
-        info = response.get("info", "no details") or ""
-        if status == 0 or "already exists" in info.lower():
-            return
-        raise NexusStorageError(
-            f"{operation} failed (status={status}): {info}. "
-            f"Check your ApertureDB connection and schema."
-        )
-    for item in response:
-        for cmd_name, body in item.items():
-            if not isinstance(body, dict):
-                raise NexusStorageError(
-                    f"{operation} failed: unexpected body for {cmd_name!r}: "
-                    f"{body!r}. Check your ApertureDB connection and schema."
-                )
-            status = body.get("status", -1)
-            info = body.get("info", "no details") or ""
-            if status in (0, 2) or "already exists" in info.lower():
-                continue
-            raise NexusStorageError(
-                f"{operation} failed (status={status}): {info}. "
-                f"Check your ApertureDB connection and schema."
-            )
-
-
 def _entity_exists(db, entity_class: str, constraints: list) -> bool:
     """Return True if at least one entity matching constraints exists."""
     cmd = [{
@@ -94,11 +61,8 @@ def _entity_exists(db, entity_class: str, constraints: list) -> bool:
             "results": {"count": True},
         }
     }]
-    response, _ = db.query(cmd)
-    if isinstance(response, dict):
-        return False  # error response — entity does not exist
-    body = response[0].get("FindEntity", {})
-    return body.get("count", 0) > 0
+    response, _ = run_query(db, cmd, operation="Look up principal")
+    return response[0]["FindEntity"]["count"] > 0
 
 
 class NexusAdmin:
@@ -197,7 +161,7 @@ class NexusAdmin:
         if _entity_exists(
             self._db, _CLASS_USER, ['$user_id', '==', _literal(user_id)]
         ):
-            raise NexusValidationError(
+            raise NexusPrincipalExistsError(
                 f"Principal {user_id!r} already exists. "
                 f"Call delete_principal() first to replace it."
             )
@@ -217,8 +181,7 @@ class NexusAdmin:
             props["user_name"] = user_name
 
         cmd = [{"AddEntity": {"class": _CLASS_USER, "properties": props}}]
-        response, _ = self._db.query(cmd)
-        _check_response(response, f"create_principal({user_id!r})")
+        run_query(self._db, cmd, operation=f"create_principal({user_id!r})")
         logger.debug(
             "Created principal %r in dept %r org %r", user_id, dept, org
         )
@@ -255,8 +218,7 @@ class NexusAdmin:
 
         cmd = [{'DeleteEntity': {'with_class': _CLASS_USER,
                                  'constraints': ['$user_id', '==', _literal(user_id)]}}]
-        response, _ = self._db.query(cmd)
-        _check_response(response, f"delete_principal({user_id!r})")
+        run_query(self._db, cmd, operation=f"delete_principal({user_id!r})")
         logger.debug("Deleted principal %r", user_id)
 
     def rotate_key(self, user_id: str) -> str:
@@ -301,8 +263,7 @@ class NexusAdmin:
         new_key = secrets.token_urlsafe(32)
         cmd = [{'UpdateEntity': {'with_class': _CLASS_USER, 'constraints': [
             '$user_id', '==', _literal(user_id)], 'properties': {'api_key_hash': _hash_key(new_key)}}}]
-        response, _ = self._db.query(cmd)
-        _check_response(response, f"rotate_key({user_id!r})")
+        run_query(self._db, cmd, operation=f"rotate_key({user_id!r})")
         logger.debug("Rotated key for principal %r", user_id)
         return new_key
 
@@ -314,21 +275,11 @@ class NexusAdmin:
         """Create property indexes — idempotent."""
         if self._defaults_ensured:
             return
-        self._ensure_schema()
-        self._defaults_ensured = True
-
-    def _ensure_schema(self) -> None:
-        """Create property indexes for fast constraint lookups — idempotent.
-
-        Routed through _check_response so that any server shape for the
-        "already exists" case (list-wrapped status=2 or bare-dict
-        status=-1 with "already exists" in info) is treated as success.
-        """
         indexes = [
             (_CLASS_USER, "user_id"),
         ]
         for cls, prop in indexes:
             cmd = [{'CreateIndex': {'target': 'entity', 'class': cls, 'property': prop, 'kind': 'ordered'}}]
-            response, _ = self._db.query(cmd)
-            _check_response(response, f"CreateIndex({cls!r}.{prop!r})")
+            run_query(self._db, cmd, operation=f"CreateIndex({cls!r}.{prop!r})")
             logger.debug("Ensured index on %s.%s", cls, prop)
+        self._defaults_ensured = True

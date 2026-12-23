@@ -883,10 +883,11 @@ from aperture_nexus.exceptions import (
     NexusError,            # base: catch all aperture-nexus errors
     NexusConfigError,      # misconfiguration, missing models, missing optional deps
     NexusValidationError,  # bad input at log() time
+    NexusPrincipalExistsError,  # duplicate principal ID
     NexusConnectionError,  # ApertureDB unreachable or credentials rejected
     NexusPermissionError,  # principal lacks permission
     NexusProcessingError,  # model call failed
-    NexusStorageError,     # ApertureDB rejected the write
+    NexusStorageError,     # database request or result failed
 )
 ```
 
@@ -894,12 +895,22 @@ from aperture_nexus.exceptions import (
 |-----------|-------------|
 | `NexusConfigError` | Config file is invalid; required model not configured; optional dep missing; UI exposed without `api_key` |
 | `NexusValidationError` | Bad input passed to `info.log()`: missing file, wrong numpy shape, missing `document_type`, unreachable URL |
+| `NexusPrincipalExistsError` | The principal ID is already registered |
 | `NexusConnectionError` | ApertureDB unreachable; credentials invalid or expired; network error |
 | `NexusPermissionError` | Principal lacks permission for the operation; context restrictions violated |
 | `NexusProcessingError` | LLM/VLM model call failed or timed out; unexpected model output |
-| `NexusStorageError` | ApertureDB returned an error status for a write; schema constraint violated |
+| `NexusStorageError` | A database request failed or a required result was missing |
 
-Every exception chains the original cause (`raise NexusXxxError("...") from e`), so the full traceback is always available.
+For database errors, inspect the chained SDK `QueryError` in `__cause__`.
+Its `command_index` starts at zero and is `None` if the failing command is
+unknown. The `status` field belongs to the failing command, while `query_status`
+reports the request status and `outcome` describes whether the database applied
+the changes. Read `info` for details. If `code` is `write_unconfirmed` or the
+reply was lost, check the affected records before retrying. The code
+`result_unavailable` means the request completed but the database could
+not return the result. Retrieve the result with a read. A Nexus operation
+such as `memory.commit()` can make several requests. Earlier requests may
+have succeeded even when a later one failed.
 
 ```python
 try:

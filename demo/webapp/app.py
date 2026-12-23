@@ -37,7 +37,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 from aperture_nexus import Memory  # noqa: E402
-from aperture_nexus._query import literal as _literal  # noqa: E402
+from aperture_nexus._query import literal as _literal, run_query  # noqa: E402
 
 # Optional: LLM backends for the synthesised-answer panel. Falls back
 # cleanly to raw-results-only mode if neither SDK is installed or no key
@@ -655,10 +655,8 @@ def counts() -> JSONResponse:
 
     def _bucket(prop: str) -> dict:
         """Count _Blob entries grouped by one property."""
-        resp, _ = db.query([{'FindBlob': {'constraints': ['$organization', '==', _literal(DEMO_WORKSPACE)],
+        resp, _ = run_query(db, [{'FindBlob': {'constraints': ['$organization', '==', _literal(DEMO_WORKSPACE)],
                            'blobs': False, 'results': {'list': [prop]}, 'limit': 10000, 'with_class': 'NexusBlob'}}])
-        if not isinstance(resp, list):
-            return {}
         entities = resp[0].get("FindBlob", {}).get("entities", []) or []
         out: dict[str, int] = {}
         for e in entities:

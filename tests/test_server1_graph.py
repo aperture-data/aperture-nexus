@@ -69,6 +69,7 @@ def test_scoped_query_can_use_its_selector_when_result_omits_class():
 @pytest.mark.skipif(not os.getenv("NEXUS_TEST_PORT"), reason="Set NEXUS_TEST_PORT for a live native graph test")
 def test_live_unscoped_find_keeps_reserved_entity_and_image_classes_distinct():
     from aperturedb.Connector import Connector
+    from aperture_nexus._query import run_query
     from PIL import Image
 
     graph = graph_module()
@@ -80,12 +81,11 @@ def test_live_unscoped_find_keeps_reserved_entity_and_image_classes_distinct():
     Image.new("RGB", (2, 3), (10, 20, 30)).save(output, format="PNG")
     selector = ["$graph_review", "==", name]
     try:
-        response, _ = client.query([
+        run_query(client, [
             {"AddEntity": {"class": entity_class, "_ref": 1, "properties": {"graph_review": name}}},
             {"AddImage": {"class": name, "_ref": 2, "format": "png", "properties": {"graph_review": name}}},
             {"AddConnection": {"class": name, "src": 1, "dst": 2}},
         ], [output.getvalue()])
-        assert all(next(iter(command.values()))["status"] == 0 for command in response), response
         points = graph._start_points(client, [{"FindEntity": {"constraints": selector}},
                                               {"FindImage": {"constraints": selector}}], 30)
         assert {cls for cls, _ in points} == {"entity:" + entity_class, "image:" + name}
@@ -98,10 +98,10 @@ def test_live_unscoped_find_keeps_reserved_entity_and_image_classes_distinct():
         assert {node["cls"] for node in expanded} == {"entity:" + entity_class, "image:" + name}
         assert edges
     finally:
-        client.query([{"DeleteEntity": {"with_class": entity_class}},
-                     {"DeleteImage": {"with_class": name}}])
-        client.query([{"RemoveClass": {"target": {"src": "entity", "dst": "image"},
-                                       "class": {"src": entity_class, "connection": name, "dst": name}}},
-                      {"RemoveClass": {"target": "entity", "class": entity_class}},
-                      {"RemoveClass": {"target": "image", "class": name}}])
-        client.close()
+        try:
+            run_query(client, [
+                {"DeleteEntity": {"with_class": entity_class}},
+                {"DeleteImage": {"with_class": name}},
+            ])
+        finally:
+            client.close()

@@ -164,8 +164,8 @@ results = memory.search(query="missing orders last week")
 
 ---
 
-Requires ApertureDB server 1.0 and the Python SDK 1.0.2 or later. Existing
-pre-1.0 databases must be migrated before this version is used. Stored media
+Use matching ApertureDB server and Python SDK builds with structured query
+errors. Migrate pre-1.0 databases before using this version. Stored media
 uses the NexusBlob, NexusImage and NexusVideo classes; vectors use a named
 descriptor class and vector index per modality/model.
 
@@ -179,10 +179,9 @@ cd aperture-nexus
 python -m pip install .
 ```
 
-Requires Python 3.10+, ApertureDB server 1.0+, and `aperturedb` Python SDK
-1.0.2+. pip installs the SDK from PyPI with the other dependencies. See
-[Version compatibility](docs/getting-started.md#version-compatibility) for the
-tested matrix.
+Requires Python 3.10+ and an `aperturedb` SDK providing `QueryError` and
+`execute_query(..., raise_on_error=True)`. See
+[Version compatibility](docs/getting-started.md#version-compatibility).
 
 Optional features:
 
@@ -291,11 +290,14 @@ aperture-nexus requires a running ApertureDB instance.
 docker compose up -d
 ```
 
-Starts ApertureDB, the Lenz TCP gateway, and the ApertureDB Web UI from the
-published ApertureDB Docker Compose package
-(`aperturedata/aperturedb-compose-single-node`). `APERTUREDB_VERSION` selects
-a release; the default is `latest`. Data persists across restarts. aperture-nexus connects on port `55556`
-by default.
+The published ApertureDB Docker Compose package
+(`aperturedata/aperturedb-compose-single-node`) starts the database, Lenz,
+the proxy and the Web UI. `APERTUREDB_VERSION` selects the release and
+defaults to `latest`. Data persists across restarts.
+
+For local development, this stack enables plaintext TCP through the proxy
+on `127.0.0.1:55556`. The proxy also accepts native TLS on `127.0.0.1:55557`.
+Set `APERTUREDB_PORT` and `APERTUREDB_TLS_PORT` to change those host ports.
 
 ```
 docker compose down      # stop (data preserved)

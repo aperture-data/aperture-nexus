@@ -30,6 +30,7 @@ os.environ.setdefault(
 )
 
 from aperture_nexus import Context, Information, Memory, NexusAdmin  # noqa: E402
+from aperture_nexus.exceptions import NexusPrincipalExistsError  # noqa: E402
 
 LOG = logging.getLogger("nexus-demo.ingest")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s")
@@ -118,9 +119,7 @@ def _ensure_principal(admin: NexusAdmin) -> str:
             department="demo",
         )
         LOG.info("created principal %r", DEMO_USER)
-    except Exception as e:
-        if "already exists" not in str(e).lower():
-            raise
+    except NexusPrincipalExistsError:
         key = admin.rotate_key(user_id=DEMO_USER)
         LOG.info("rotated key for existing principal %r", DEMO_USER)
     API_KEY_FILE.parent.mkdir(parents=True, exist_ok=True)

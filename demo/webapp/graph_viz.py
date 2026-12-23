@@ -45,7 +45,7 @@ import re
 import sys
 import webbrowser
 
-from aperture_nexus._query import literal as _literal
+from aperture_nexus._query import literal as _literal, run_query
 
 try:  # the CLI and file output work without IPython; notebooks get inline display
     from IPython.display import IFrame, Markdown, display
@@ -160,10 +160,8 @@ def snippet(cls, uniqueid=None, limit=10):
 
 def get_schema(client):
     """Return typed classes and customer connection endpoints from server 1.0."""
-    resp, _ = client.query([{"GetSchema": {}}])
+    resp, _ = run_query(client, [{"GetSchema": {}}])
     schema = resp[0].get("GetSchema", {})
-    if schema.get("status", 0) != 0:
-        raise ValueError(schema.get("info", "GetSchema failed"))
     classes = {
         _class_key(node["type"], node["class"]): {
             "count": node.get("matched", 0),
@@ -188,10 +186,8 @@ def _node(entity, cls, label_props):
 
 def find_nodes(client, cls, constraints=None, limit=25, sort=None, label_props=None):
     """Objects of ``cls`` matching ``constraints``, as graph nodes."""
-    resp, _ = client.query([_find(cls, constraints, limit=limit, sort=sort)])
+    resp, _ = run_query(client, [_find(cls, constraints, limit=limit, sort=sort)])
     body = list(resp[0].values())[0]
-    if body.get("status", 0) != 0:
-        raise ValueError(f"{cls}: {body.get('info')}")
     return [_node(e, cls, label_props) for e in body.get("entities", [])]
 
 
@@ -202,12 +198,8 @@ def _neighbours(client, cls, ids, conn_class, other, per_class, sort):
     near = _find(other, sort=sort, limit=per_class, extra={
         "is_connected_to": {"ref": 1, "connection_class": conn_class},
         "group_by_source": True, "per_group": True})
-    resp, _ = client.query([anchor, near])
-    if isinstance(resp, dict):
-        raise ValueError(resp.get("info", "Neighbour query failed"))
+    resp, _ = run_query(client, [anchor, near])
     body = next(iter(resp[1].values()))
-    if body.get("status", 0) != 0:
-        raise ValueError(body.get("info", "Neighbour query failed"))
     return body.get("entities", {})
 
 
@@ -309,8 +301,8 @@ def get_payload_uri(client, cls, uniqueid, max_side=None, dims=None, max_bytes=8
         '$_uniqueid', '==', _literal(uniqueid)], 'blobs': True, 'results': {'list': ['_uniqueid']}}
     if _typed_class(cls)[0] == "image" and max_side and dims and max(dims) > max_side:
         body["operations"] = [{"type": "resize", "scale": round(max_side / max(dims), 4)}]
-    resp, blobs = client.query([{cmd: body}])
-    if isinstance(resp, dict) or not blobs or len(blobs[0]) > max_bytes:
+    resp, blobs = run_query(client, [{cmd: body}])
+    if not blobs or len(blobs[0]) > max_bytes:
         return None
     return f"data:{_sniff_mime(blobs[0])};base64,{base64.b64encode(blobs[0]).decode('ascii')}"
 
@@ -785,9 +777,7 @@ def _start_points(client, query, max_start):
         if _FIND_TO_CLASS[name] in _HAS_BLOB:
             body["blobs"] = False
         picks.append((i, name, _FIND_TO_CLASS[name], body.get("with_class")))
-    resp, _ = client.query(q)
-    if isinstance(resp, dict):
-        raise ValueError(resp.get("info"))
+    resp, _ = run_query(client, q)
     points = []
     for i, name, target, selected_class in picks:
         found = resp[i][name].get("entities")
@@ -812,7 +802,7 @@ def render_query(client, query, title="Query result", filename=None, depth=1, pe
     start = []
     for cls in dict.fromkeys(c for c, _ in points):
         ids = [u for c, u in points if c == cls]
-        resp, _ = client.query([_find(cls, ['$_uniqueid', 'in', _literal(ids)])])
+        resp, _ = run_query(client, [_find(cls, ['$_uniqueid', 'in', _literal(ids)])])
         start += [_node(e, cls, label_props) for e in list(resp[0].values())[0].get("entities", [])]
     nodes, edges = expand(client, start, depth=depth, per_class=per_class, sort=sort, include=include,
                           exclude=exclude, max_nodes=max_nodes, label_props=label_props)
