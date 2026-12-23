@@ -24,11 +24,11 @@ def test_reuses_vector_index_and_retains_customer_metadata(memory_engine, test_p
             info.log(text=text, embedding=vector, embedding_model=name)
             memory_engine.commit(context, info)
             if text == 'first':
-                response, _ = memory_engine._db.query([{'UpdateIndex': {
+                response, _ = memory_engine._db.query([{'AlterIndex': {
                     **selector, 'metadata': {'embeddings_model': name,
                                              'modality': 'text', 'fingerprint': 'sha256:caller-owned'},
                 }}])
-                assert response[0]['UpdateIndex']['status'] == 0
+                assert response[0]['AlterIndex']['status'] == 0
         results = memory_engine.search(
             query=vector, modality='text', embedding_model=name,
             filters={'session_id': sid}, return_content=True,
