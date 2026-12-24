@@ -86,13 +86,14 @@ migration when your work grows past chat logs.
 ```bash
 git clone https://github.com/aperture-data/aperture-nexus
 cd aperture-nexus
+export APERTUREDB_VERSION=1.0.0
 ./demo/run.sh
 ```
 
 Requires [Docker Desktop](https://docs.docker.com/get-started/get-docker/)
 (Mac / Windows) or [Docker Engine](https://docs.docker.com/engine/install/)
-(Linux), and ORAS 1.3 to pull the public SDK image.
-For a local Python installation using the public SDK on PyPI, see
+(Linux), Docker Compose 2.39.4 or later, and ORAS 1.3.
+For local Python setup, see
 [Installation](#installation).
 
 The first run downloads Docker images if not already cached, so allow
@@ -115,8 +116,7 @@ docker compose down -v   # stop and wipe all data
 > **Demo vs. dev stack:** The `--profile demo` flag runs a self-contained
 > guided walkthrough that creates and cleans up all demo data automatically.
 > To start a persistent ApertureDB stack for your own development (without
-> the demo), omit the flag: `docker compose up -d`. See the
-> [ApertureDB](#aperturedb) section below.
+> the demo), follow the [ApertureDB setup instructions](#aperturedb).
 
 ---
 
@@ -164,10 +164,11 @@ results = memory.search(query="missing orders last week")
 
 ---
 
-Use matching ApertureDB server and Python SDK builds with structured query
-errors. Migrate pre-1.0 databases before using this version. Stored media
-uses the NexusBlob, NexusImage and NexusVideo classes; vectors use a named
-descriptor class and vector index per modality/model.
+Use ApertureDB 1.0.0 for this setup. Before starting an existing installation,
+review its data volumes and configuration. The local setup does not migrate them.
+
+Nexus stores media in the NexusBlob, NexusImage and NexusVideo classes. Each
+modality and model has a named descriptor class and vector index.
 
 ## Installation
 
@@ -179,9 +180,7 @@ cd aperture-nexus
 python -m pip install --upgrade "aperturedb>=1.0.3,<2" .
 ```
 
-Requires Python 3.10+ and an `aperturedb` SDK providing `QueryError` and
-`execute_query(..., raise_on_error=True)`. See
-[Version compatibility](docs/getting-started.md#version-compatibility).
+Use Python 3.10 or later with the ApertureDB Python SDK 1.0.3.
 
 Optional features:
 
@@ -282,19 +281,13 @@ The same pattern works for text, blob, and video entries.
 
 ## ApertureDB
 
-aperture-nexus requires a running ApertureDB instance.
-
-**Quickest option, Docker Compose:**
+To start ApertureDB 1.0.0 and the Web UI locally, run these commands from
+the repository root. Data persists across restarts.
 
 ```bash
+export APERTUREDB_VERSION=1.0.0
 docker compose up -d
 ```
-
-The published ApertureDB Docker Compose package
-(`aperturedata/aperturedb-compose-single-node`) starts the database, Lenz,
-the proxy and the Web UI. `APERTUREDB_VERSION` selects the Compose package
-revision listed in the ApertureDB release notes. It defaults to `latest`.
-Data persists across restarts.
 
 For local development, this stack enables plaintext TCP through the proxy
 on `127.0.0.1:55556`. The proxy also accepts native TLS on `127.0.0.1:55557`.

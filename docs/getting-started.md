@@ -9,41 +9,29 @@ sidebar_position: 0
 This guide takes you from a fresh machine to storing and searching
 your first multimodal memory. It takes about ten minutes.
 
-The [Python installation](#1-install-aperture-nexus) uses the public SDK on PyPI.
-The interactive Docker demo uses ORAS 1.3 to fetch the public SDK wheel:
+The interactive demo requires Docker Compose 2.39.4 or later and ORAS 1.3.
 
 ```bash
 git clone https://github.com/aperture-data/aperture-nexus
 cd aperture-nexus
+export APERTUREDB_VERSION=1.0.0
 ./demo/run.sh
 ```
 
-This starts all services automatically (ApertureDB, Lenz gateway, and
-the web UI). While the demo is running you can explore stored data at
-`http://localhost:8087`.
+The demo starts ApertureDB and the Web UI. Explore stored data at
+`https://localhost:8443`. The local certificate is self-signed.
 
 ---
 
 ## Prerequisites
 
 - Python 3.10 or later
-- Docker: [install Docker](https://docs.docker.com/get-docker/)
+- [Docker](https://docs.docker.com/get-docker/) with Docker Compose 2.39.4 or later for local setup
 
 ### Version compatibility
 
-Use a server and SDK that support structured query errors. If you have both
-repositories checked out side by side, install the matching SDK and Nexus
-from the Nexus directory with `python -m pip install ../aperturedb-python .`.
-
-| Component | Required |
-|-----------|----------|
-| ApertureDB server | Protocol v3 with response headers and command results aligned by array position |
-| `aperturedb` Python SDK | 1.0.3 or later with `QueryError` and `execute_query(..., raise_on_error=True)` |
-| Python | 3.10 or later |
-
-This release uses the server 1.0 typed classes, expression constraints and
-vector index API. Older servers are not supported. Upgrade the server and
-migrate an existing database before deploying this version.
+Use ApertureDB 1.0.0 with Python SDK 1.0.3. Before starting an existing
+installation, verify its data volumes and configuration.
 
 ---
 
@@ -70,13 +58,10 @@ python -m pip install ".[all]"      # everything
 
 ## 2. Start ApertureDB
 
-aperture-nexus stores everything in
-[ApertureDB](https://aperturedata.io). Choose the option that fits
-your situation:
-
-**Local Docker Compose (quickest):**
+To start ApertureDB 1.0.0 locally, run these commands from the repository root.
 
 ```bash
+export APERTUREDB_VERSION=1.0.0
 docker compose up -d
 ```
 
