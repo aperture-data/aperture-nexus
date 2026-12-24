@@ -1,8 +1,8 @@
 # aperture-nexus + ApertureDB — local development stack
 #
 # Starts ApertureDB from its published Docker Compose package
-# (aperturedata/aperturedb-compose-single-node): the database, the Lenz TCP
-# gateway, and the ApertureDB Web UI so you can inspect your data through a
+# (aperturedata/aperturedb-compose-single-node). The package includes the database,
+# Lenz, the proxy and the ApertureDB Web UI so you can inspect your data through a
 # browser. APERTUREDB_VERSION selects a release; the default is `latest`.
 #
 # See https://www.aperturedata.io/docker-license for the image license, and
@@ -61,13 +61,13 @@ services:
         condition: service_healthy
       lenz:
         condition: service_healthy
-      http-proxy:
+      proxy:
         condition: service_started
     stdin_open: true
     tty: true
     environment:
       # Use the proxy on the Compose network, independent of host port mappings.
-      APERTUREDB_JSON: '{"host":"http-proxy","port":55556,"username":"admin","password":"${APERTUREDB_PASSWORD:-admin}","use_ssl":false}'
+      APERTUREDB_JSON: '{"host":"proxy","port":55556,"username":"admin","password":"${APERTUREDB_PASSWORD:-admin}","use_ssl":false}'
       APERTURE_NEXUS_LOG_LEVEL: "WARNING"
       PYTHONUNBUFFERED: "1"
     restart: "no"

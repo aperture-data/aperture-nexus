@@ -14,7 +14,7 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
-  http-proxy:
+  proxy:
     # Only the local demo opts into plaintext TCP. Bind it to loopback.
     environment:
       TCP_PORT: ${TCP_PORT:?Set the demo TCP port}

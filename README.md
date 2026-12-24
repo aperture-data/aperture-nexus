@@ -497,12 +497,14 @@ See [CLAUDE.md](CLAUDE.md) for development guidelines, conventions, and PR workf
 
 ## Existing data and generated files
 
-These applications target server 1.0. Updating code does not rename stored
-application classes. Inspect `GetSchema` (`nodes` and `edges`) before reusing an
-existing database: converted built-in categories have names such as `Image`,
-`Video` and `Blob`, while these examples use explicit application classes. On a
-dedicated application database, use the native `RenameClass` command to align
-those categories with the configured names, or reingest through the updated
-loaders. Shared databases need an application-specific export/reingestion plan.
-Regenerate connection CSVs and cached identifiers against the native schema;
-old `_Image@...`/`_Descriptor@...` headers do not identify native categories.
+Before reusing a database, check the `nodes` and `edges` in `GetSchema` against
+the class names configured for your application.
+
+On a dedicated database, you can rename an entire object class with the update
+command for its type. For example, if `Images` is unused, send
+`[{"UpdateImage":{"with_class":"Image","new_class":"Images"}}]`.
+Supply only `with_class` and `new_class`. Additional filters or an existing
+destination class move individual records. Check the result with `GetSchema`.
+
+For shared databases, coordinate any schema changes with the other applications.
+Regenerate connection CSVs and cached identifiers using the current schema.
