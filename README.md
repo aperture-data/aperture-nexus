@@ -86,7 +86,6 @@ migration when your work grows past chat logs.
 ```bash
 git clone https://github.com/aperture-data/aperture-nexus
 cd aperture-nexus
-export APERTUREDB_VERSION=1.0.0
 ./demo/run.sh
 ```
 
@@ -164,8 +163,8 @@ results = memory.search(query="missing orders last week")
 
 ---
 
-Use ApertureDB 1.0.0 for this setup. Before starting an existing installation,
-review its data volumes and configuration. The local setup does not migrate them.
+Before starting an existing installation, review its data volumes and
+configuration. The local setup does not migrate them.
 
 Nexus stores media in the NexusBlob, NexusImage and NexusVideo classes. Each
 modality and model has a named descriptor class and vector index.
@@ -281,11 +280,10 @@ The same pattern works for text, blob, and video entries.
 
 ## ApertureDB
 
-To start ApertureDB 1.0.0 and the Web UI locally, run these commands from
-the repository root. Data persists across restarts.
+To start ApertureDB and the Web UI locally, run this command from the
+repository root. Data persists across restarts.
 
 ```bash
-export APERTUREDB_VERSION=1.0.0
 docker compose up -d
 ```
 

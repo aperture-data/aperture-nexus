@@ -14,7 +14,6 @@ The interactive demo requires Docker Compose 2.39.4 or later and ORAS 1.3.
 ```bash
 git clone https://github.com/aperture-data/aperture-nexus
 cd aperture-nexus
-export APERTUREDB_VERSION=1.0.0
 ./demo/run.sh
 ```
 
@@ -30,8 +29,8 @@ The demo starts ApertureDB and the Web UI. Explore stored data at
 
 ### Version compatibility
 
-Use ApertureDB 1.0.0 with Python SDK 1.0.3. Before starting an existing
-installation, verify its data volumes and configuration.
+Use the ApertureDB Python SDK 1.0.3. Before starting an existing installation,
+verify its data volumes and configuration.
 
 ---
 
@@ -58,10 +57,9 @@ python -m pip install ".[all]"      # everything
 
 ## 2. Start ApertureDB
 
-To start ApertureDB 1.0.0 locally, run these commands from the repository root.
+From the repository root, start ApertureDB locally.
 
 ```bash
-export APERTUREDB_VERSION=1.0.0
 docker compose up -d
 ```
 
