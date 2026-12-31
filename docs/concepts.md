@@ -64,8 +64,8 @@ new evidence arrives. The **cognition hooks** (*surface*, *update*,
 intervenes in the loop. Nexus provides the substrate; the judgment
 layer sits above.
 
-The Python API objects mirror the KMC concepts directly.
-
+The Python API objects mirror the KMC concepts directly:
+`Information`, `Memory`, and `Context`.
 
 ---
 
@@ -156,6 +156,8 @@ Key properties:
   as metadata and filterable at search time.
 - `organization`: optional group scope for permission and search
   filtering
+- `department`: optional sub-organization scope for permission and
+  search filtering
 - `restrictions`: optional local or global constraints that affect
   what this context can read and write
 
@@ -291,6 +293,9 @@ Each result carries:
 - `score`: similarity score (higher = more similar;
   1.0 for metadata-only results)
 - `text`: inline text content (for text entries)
+- `content`: raw bytes for image, video, or blob results; `None` for
+  text (which lives in `text`). Populated by default; set
+  `return_content=False` on `search()` to skip the traversal.
 - `modality`: `"text"` | `"image"` | `"video"` | `"blob"`
 - `context_id`, `session_id`, `user_id`, `created_at`: provenance
 - `start_frame`, `stop_frame`: video clip boundaries (video only)
@@ -317,6 +322,14 @@ context_block = "\n".join(r.text for r in results if r.text)
 ---
 
 ## Sessions and Participants
+
+Every memory in Nexus carries scope stamps: `session_id`,
+`principal`, `department`, and `organization`. **Scope is a
+first-class concept**, not an afterthought. A query from within a
+session, user, department, or organization returns the subset of
+memory and Knowledge that matches that scope, rather than one global
+pool. The sections below describe how sessions and participants fit
+together within the scope model.
 
 Sessions in aperture-nexus are **many-to-many with participants**: one
 session can have multiple contributors (AI agents, automated
@@ -377,11 +390,13 @@ reference on these primitives.
 | Context → Commit | `Connection` (`nexus_context_commit`) | Context owns its commits |
 | Commit → entry | `Connection` (`nexus_commit_entry`) | Tracks what was written per commit; enables `remove(commit_id=...)` |
 | Context → entry | `Connection` (`nexus_context_entry`) | Direct edge for fast context-scoped traversal |
+| Context ↔ Context (link) | `Connection` (`nexus_link`) | User-defined named relationships via `memory.connect()` |
 | Text (chunked) | `Blob` + `Descriptor` per chunk | Embedding in descriptor class |
 | Image | `Image` + `Descriptor` | ApertureDB native Image type |
 | Video | `Video` → `Clip` entities → `Descriptor` | Per clip |
 | Blob (pdf, mp3…) | `Blob` with `document_type` | Raw bytes; no embedding |
 | Pre-computed embedding | `Descriptor` directly | Model recorded as property |
+| Descriptor → entry | `Connection` (`nexus_descriptor_entry`) | Fetches content bytes when `return_content=True` on search |
 | MemoryTask | in-memory object | Async status tracking (not persisted) |
 
 The graph below shows the schema as it appears in ApertureDB after a
@@ -399,6 +414,13 @@ with GetIndexes; model and modality are retained in index metadata.
 aperture-nexus creates and manages descriptor classes
 automatically based on the `embedding_model` name. Each unique model
 and modality pair gets its own descriptor class.
+
+The index engine for each descriptor class is controlled by
+`descriptor_engine` in `aperture_nexus.json`. ACORN is the default,
+because most Nexus queries narrow by scope (session, user,
+department). HNSW, Flat, and IVF are also supported; see
+[Descriptor Indexing](configuration.md#descriptor-indexing) for when
+each one fits.
 
 This means:
 - `process_and_commit()` requires at least one model configured in
@@ -457,9 +479,11 @@ traversal is implemented.
 - **No root required**: all paths and ports are user-accessible
 - **Credentials via environment**: `APERTUREDB_KEY` or
   `APERTUREDB_JSON`; never hardcoded in config or source
-- **Permission enforcement**: all operations check the caller's
-  `Principal`; restrictions on a `Context` affect what it can
-  read and write
+- **Principal attribution**: every commit records the authenticated
+  `Principal`, and every search filter narrows by principal, session,
+  department, and organization scope. Enforcement of
+  `Context.restrictions` and a `visibility` field are v2 features;
+  v1's scope is advisory (callers filter at read time)
 - **UI local by default**: the aperture-nexus UI binds to
   `127.0.0.1`; network access requires an explicit `api_key` set
   via `APERTURE_NEXUS_UI_API_KEY`
