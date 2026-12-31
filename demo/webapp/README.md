@@ -3,18 +3,45 @@
 A single-page web app that ingests any git repo into Nexus and lets
 you query it three ways:
 
-- **Semantic chat** — natural-language question, Nexus retrieves the
+- **Semantic chat.** Natural-language question, Nexus retrieves the
   matching chunks, an LLM synthesises an answer with per-claim citations.
-- **Scoped filters** — narrow by Session (PR), Principal (author), or
+- **Scoped filters.** Narrow by Session (PR), Principal (author), or
   Department. Live counts shown on every chip.
-- **Graph lineage** — walk the memory graph from a file to every PR /
-  commit / principal that ever touched it.
+- **Graph lineage.** Walk the memory graph from a file to every PR,
+  commit, or principal that ever touched it.
 
 The example repo is this one (aperture-nexus itself) because we had
 it handy, but `python demo/webapp/ingest.py --repo /path/to/other/repo`
 works on any git repo on disk.
 
-## Setup — replicating on a fresh machine
+## One command
+
+```bash
+./try-on-my-repo.sh /path/to/your/repo    # from aperture-nexus/
+# or, run on aperture-nexus itself:
+./demo/webapp/try-on-my-repo.sh
+```
+
+The script does the full chain: pre-flight checks (docker, oras,
+python 3.10+, git), brings up the ApertureDB stack if it isn't
+already, installs this app's Python deps, runs the file and
+git-history ingests, and starts the webapp. Prints
+`webapp ready: http://localhost:9001` when it's live. Idempotent,
+so subsequent runs skip services already up and ingests already done.
+
+Prerequisites (see [top-level README](../../README.md#prerequisites)
+for links): docker + docker compose 2.39.4+, oras 1.3, python 3.10+,
+git. Optional: `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` for
+LLM-synthesised answers. The webapp runs without an LLM key; the
+answer panel is just empty.
+
+Stop everything with `./demo/webapp/try-on-my-repo.sh --down`.
+
+The rest of this README is the manual, step-by-step version,
+useful when the script breaks or when you want to understand what
+each piece does.
+
+## Setup, replicating on a fresh machine
 
 ### 1. ApertureDB
 
