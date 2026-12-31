@@ -143,6 +143,8 @@ your own integration.
 |------|----------------|
 | [Concepts](concepts.md) | KMC model, core objects, sessions, storage mapping |
 | [Getting Started](getting-started.md) | Step-by-step to your first stored memory |
+| [Choosing what to persist](curation.md) | Who decides what becomes a memory, when, and in what shape, and why v1 keeps the policy in your hands |
+| [Auditing what your agent read](provenance.md) | How to see which memories an answer relied on, and how to correlate behaviour drift to memory drift |
 | [API Reference](api-reference.md) | `Memory`, `Context`, `Information`, `MemoryTask` |
 | [Configuration](configuration.md) | Every field in `aperture_nexus.json` |
 | [Coding Assistant with Continuity](coding-assistant.md) | Text-only worked example: one principal, three sessions, continuity across days and tools |
