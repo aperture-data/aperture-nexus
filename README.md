@@ -262,12 +262,6 @@ results = memory.search(query="missing orders last week")
 
 ---
 
-Before starting an existing installation, review its data volumes and
-configuration. The local setup does not migrate them.
-
-Nexus stores media in the NexusBlob, NexusImage and NexusVideo classes. Each
-modality and model has a named descriptor class and vector index.
-
 ## Installation
 
 aperture-nexus v0.2.1 is not yet on PyPI. Install directly from the repository:
@@ -514,8 +508,9 @@ adb-nexus validate --config path/to/x.json
 
 ## Enterprise Design
 
-aperture-nexus is designed for deployment at any scale, from a single
-developer's Claude session to a multi-team organization.
+Aperture Nexus deploys as a single developer's local stack or a
+multi-team shared instance. Nothing in the schema or API changes
+between the two.
 
 ### Credential Separation
 
@@ -593,7 +588,7 @@ v0.1 ships the core Nexus API (commit, search, connect, and authenticate) that i
 
 **Shape what gets built:** [Join the v2 discussion →](https://github.com/aperture-data/aperture-nexus/discussions)
 
-Tell us what you're building and what would unblock you. We prioritize based on real use cases.
+Tell us what you're building and what would unblock you.
 
 ---
 
