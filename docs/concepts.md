@@ -56,13 +56,12 @@ KMC is not three static buckets. It runs as a loop:
    harden into Knowledge; others get discarded as they age or turn
    out to be wrong. The loop continues.
 
-**Cognition** is what this loop enables. Not just storage, not just
-retrieval: the ability to accumulate experience, connect it to
-shared facts, notice contradictions, surface what an agent is
-actually relying on, and update or discard beliefs as new evidence
-arrives. The **cognition hooks** (*surface*, *update*, *enrich*,
-*discard*) are where a domain-specific layer or a human intervenes
-to keep the loop honest. Nexus provides the substrate; the judgment
+**Cognition** is what this loop enables: accumulating experience,
+connecting it to shared facts, noticing contradictions, surfacing
+what an agent is relying on, and updating or discarding beliefs as
+new evidence arrives. The **cognition hooks** (*surface*, *update*,
+*enrich*, *discard*) are where a domain-specific layer or a human
+intervenes in the loop. Nexus provides the substrate; the judgment
 layer sits above.
 
 The Python API objects mirror the KMC concepts directly. `Information`
@@ -73,10 +72,9 @@ the frame Nexus stamps on every commit. This page explains what
 each represents, how they relate, and how they map to ApertureDB's
 storage primitives.
 
-> **Parallel to human memory:** a useful mnemonic, not the product.
-> Knowledge is akin to durable general knowledge, Memory to specific
-> recallable experiences, and a short-term / working memory layer
-> (search, dedup, consolidate before commit) is on the v2 roadmap.
+> Human-memory parallels (K as durable general knowledge, M as
+> recallable experience, short-term/working memory on the v2 roadmap)
+> are a mnemonic, not the product.
 
 ---
 
@@ -174,7 +172,6 @@ Key properties:
 knowledge in the right context. `search(filters={"purpose":
 "customer support"})` returns only entries where that purpose was set;
 without it, results are scoped only by session or organization.
-Think of it as tagging every log entry with the task it was part of.
 
 ---
 

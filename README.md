@@ -148,19 +148,23 @@ pieces.
 
 ## How it works
 
-The three building blocks form a continuous loop: **Knowledge** (the
-shared baseline of facts your systems can rely on), **Memory** (what
-has been captured in each interaction, such as documents, notes,
-images, and facts, accumulated over time from new commits), and
-**Context** (the who / what / when / why / how frame that makes
-retrieval meaningful). New `Information` arrives with `Context`,
-becomes `Memory` when committed, and drives retrieval that reasons
-across Memory and Knowledge together. Results produce new
-Information, and the loop continues. **Cognition** is what this loop
-enables: not just storage and lookup, but the ability to surface
-what an agent is relying on, update or discard beliefs as new
-evidence arrives, and let recent memories harden into shared
-Knowledge over time.
+The three building blocks form a continuous loop:
+
+- **Knowledge (K):** the shared baseline of facts your systems can
+  rely on.
+- **Memory (M):** what has been captured in each interaction
+  (documents, notes, images, facts), accumulated over time from new
+  commits.
+- **Context (C):** the who, what, when, why, and how frame stamped
+  on every commit.
+
+New `Information` arrives with `Context`, becomes `Memory` when
+committed, and drives retrieval that reasons across Memory and
+Knowledge together. Results produce new Information, and the loop
+continues. Cognition is what this loop enables: surfacing what an
+agent is relying on, updating or discarding beliefs as new evidence
+arrives, and letting recent memories harden into shared Knowledge
+over time.
 
 **Continuity across sessions and tools.** One shared memory backbone
 for every session, tool, and teammate on the same principal. Your

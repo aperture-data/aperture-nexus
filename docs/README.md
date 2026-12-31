@@ -85,18 +85,12 @@ flowchart LR
     R -.->|"surface · update · enrich · discard"| M
 ```
 
-**Cognition** is what this loop enables: retrieval scoped to the
-situation, reasoning that draws on both durable facts and recent
-experience, and the ability to surface, update, or discard what an
-agent is relying on as new evidence arrives. The dashed edges are
-the **cognition hooks**, where a domain-specific layer or a human
-keeps the loop honest.
-
-The same model works for a single developer session, a multi-agent
-pipeline, or a human+AI team sharing context across an enterprise.
-Parallels to human memory (K as durable general knowledge, M as
-recallable experience, working memory on the v2 roadmap) are a
-useful mnemonic, not the product.
+Cognition is what this loop enables: retrieval scoped to the
+situation, reasoning across durable facts and recent experience,
+and the ability to surface, update, or discard what an agent is
+relying on as new evidence arrives. Dashed edges are the
+**cognition hooks** where a domain-specific layer or a human
+intervenes in the loop.
 
 ---
 
