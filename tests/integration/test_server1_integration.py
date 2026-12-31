@@ -87,6 +87,48 @@ def test_acorn_engine_creates_index_and_runs_scoped_knn(memory_engine, test_prin
 
 
 @pytest.mark.integration
+def test_hnsw_engine_creates_index_and_runs_unfiltered_knn(memory_engine, test_principal):
+    """HNSW is the opt-in override for workloads dominated by unfiltered
+    semantic search across a shared corpus (e.g. querying global Knowledge
+    rather than a scoped per-session memory). The class gets created with
+    kind:hnsw, and a vector query without a scope filter returns results
+    via the HNSW-native nearest-neighbor path."""
+    name = f'hnsw-{uuid.uuid4().hex[:10]}'
+    sid = f'nexus-hnsw-{name}'
+    descriptor_class = f'nexus_text__{name}'
+    selector = {'target': 'descriptor', 'class': descriptor_class,
+                'property': '_blob', 'kind': 'hnsw'}
+
+    original_engine = memory_engine._cfg.processing.descriptor_engine
+    memory_engine._cfg.processing.descriptor_engine = 'HNSW'
+    try:
+        ctx = Context(principal=test_principal, session_id=sid)
+        info = Information(context_id=ctx.id)
+        info.log(text='hnsw-marker', embedding=np.array([1., 0., 0., 0.],
+                                                        dtype=np.float32),
+                 embedding_model=name)
+        memory_engine.commit(ctx, info)
+
+        # The class should exist with kind:hnsw (not acorn).
+        response, _ = memory_engine._db.query([{'GetIndexes': selector}])
+        indexes = response[0]['GetIndexes']['indexes']
+        assert any(ix['kind'] == 'hnsw' for ix in indexes), (
+            f"expected kind:hnsw on {descriptor_class}, got {indexes!r}")
+
+        # Unfiltered KNN (the HNSW sweet spot) should return the entry.
+        results = memory_engine.search(
+            query=np.array([1., 0., 0., 0.], dtype=np.float32),
+            modality='text', embedding_model=name,
+            return_content=True,
+        )
+        assert {result.content for result in results} == {b'hnsw-marker'}
+    finally:
+        memory_engine._cfg.processing.descriptor_engine = original_engine
+        memory_engine.remove(session_id=sid)
+        memory_engine._db.query([{'RemoveIndex': selector}])
+
+
+@pytest.mark.integration
 def test_remove_keeps_other_app_native_objects(memory_engine, test_principal):
     sid = f'nexus-scope-{uuid.uuid4().hex[:10]}'
     foreign_class = f'OtherApp{uuid.uuid4().hex[:10]}'

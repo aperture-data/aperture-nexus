@@ -134,11 +134,25 @@ under `models` above.
 
 The default `"ACORN"` matches Nexus's typical workload: every memory
 carries scope (session, user, department, organization) and most
-retrieval queries filter by that scope. Override with `"HNSW"` when
-retrieval is dominated by unfiltered semantic search across the whole
-corpus. The two cannot be mixed in a single descriptor class on
-ApertureDB 1.0; changing `descriptor_engine` after a class has been
-created does not migrate the existing index.
+retrieval queries filter by that scope. Pick `"HNSW"` when retrieval
+is dominated by unfiltered semantic search across the whole corpus,
+for example:
+
+- A shared Knowledge base queried without scope filters (company-wide
+  documents, product catalogs, public manuals).
+- Cross-tenant admin or analytics workflows that span users or
+  departments (support triage looking at every ticket, trend analysis
+  over the full corpus).
+- Benchmark and evaluation suites comparing semantic retrieval against
+  ground truth without scope filters.
+
+Both engines are covered by live integration tests
+(`test_acorn_engine_creates_index_and_runs_scoped_knn` and
+`test_hnsw_engine_creates_index_and_runs_unfiltered_knn` in
+`tests/integration/test_server1_integration.py`). The two cannot be
+mixed in a single descriptor class on ApertureDB 1.0; changing
+`descriptor_engine` after a class has been created does not migrate
+the existing index.
 
 ### Video Processing
 

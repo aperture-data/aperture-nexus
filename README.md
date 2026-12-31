@@ -183,9 +183,10 @@ not just what feels similar to whatever you are thinking about.
 to ACORN, ApertureDB's filtered-KNN engine, because most retrieval
 queries narrow by scope (per-session, per-user, per-department). The
 cost scales with the filtered subset rather than the whole descriptor
-class. For workloads dominated by unfiltered semantic search across
-the entire corpus, override with `descriptor_engine: "HNSW"` in
-`aperture_nexus.json`.
+class. Override with `descriptor_engine: "HNSW"` in
+`aperture_nexus.json` for workloads dominated by unfiltered search:
+cross-tenant admin queries over the whole corpus, or searching a
+shared Knowledge base that is not scoped by principal.
 
 **Lineage on demand.** Every commit's origin is right there in the same
 graph. Trace a memory back to the interaction that produced it, spot
