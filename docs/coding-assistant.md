@@ -6,18 +6,14 @@ sidebar_position: 5
 
 # Coding Assistant with Continuity
 
-Every coding agent has the same problem: it forgets. Every new session
-starts cold. Every switch to a different tool starts cold. Every
-colleague joining the project starts cold. Even yesterday's you had to
-be re-explained.
-
-This example walks through what a single developer's project looks
-like across three sessions, on different days, in different Python
-processes, under one shared Nexus principal. Everything is text; the
-same pattern extends to different tools sharing that principal, and to
-different content types too (see
-[Customer Support Agent](customer-support-agent.md) for the same shape
-when your agents also handle images and video).
+A coding agent's memory lives one tool at a time. This example
+runs three sessions on different days under one Nexus principal,
+so Monday's design decisions surface in Tuesday's implementation
+session even from a fresh Python process. Everything is text; the
+same pattern extends to different tools sharing that principal
+and to different content types too (see
+[Customer Support Agent](customer-support-agent.md) for the same
+shape when your agents also handle images and video).
 
 ---
 
@@ -32,10 +28,9 @@ when your agents also handle images and video).
   and not just "closest in embedding space." Same idea as human
   episodic memory: you recall the specific interaction that fits the
   situation, not every superficially-similar thought you've ever had.
-- **Aspirational but runnable today.** Three scripts, same principal,
-  same Nexus. Copy them, run them in order, watch the graph fill in.
-  No MCP server or cross-tool wrapper needed to prove the story; the
-  Python API is enough.
+- **Runnable today.** Three scripts, same principal, same Nexus.
+  Copy them, run them in order, watch the graph fill in. No MCP
+  server or cross-tool wrapper needed; the Python API is enough.
 
 ---
 

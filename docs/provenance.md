@@ -5,14 +5,9 @@ description: Every memory in Nexus carries the context that produced it. How to 
 
 # Auditing what your agent read
 
-**You can't trust what you can't see.** When an agent gives a wrong
-answer, the first useful question is *which memories did it read?*
-When behaviour drifts, the first useful question is *what changed
-in memory since yesterday?*
-
-Nexus answers both because every memory carries the context that
-produced it, in the same graph as the memory itself. Nothing lives
-in a side-channel log.
+Every memory Nexus stores carries the context that produced it, in
+the same graph as the memory itself. This page shows how to pull
+that context back for a given answer or session.
 
 ## What's stamped on every commit
 
@@ -28,8 +23,7 @@ Every memory Nexus stores carries, at minimum:
 - The connections created by `info.connect()` or `memory.connect()`,
   i.e. how this memory relates to the others around it
 
-Nothing extra to turn on. The audit trail is a side effect of
-committing.
+The audit trail is a side effect of committing.
 
 ## Three ways to audit
 
@@ -47,9 +41,9 @@ for r in results:
     print("  tag:", r.metadata.get("ticket_id"))
 ```
 
-This is the easy win. Most harnesses already log their prompts; add
-one line to log the retrieved memories' provenance alongside, and
-you can replay any answer later.
+Most harnesses already log their prompts. Add one line to log the
+retrieved memories' provenance alongside, and you can replay any
+answer later.
 
 ### 2. Walk the graph for lineage
 

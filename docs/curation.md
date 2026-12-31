@@ -5,21 +5,14 @@ description: What should become a memory, when, and in what shape, and why Nexus
 
 # Choosing what to persist
 
-**Memory is a design choice, not a technical one.** The hardest part
-of an agent memory layer isn't storing or retrieving. It's deciding
-what to store in the first place, when to let it expire, and when to
-let it harden into shared Knowledge.
-
-Nexus v1 does not make these decisions for you. The caller (your
-agent harness, your tool, your human on the loop) picks what to
-commit. This page describes the patterns that work, and what v2
-will add for callers who'd rather not decide.
+Nexus v1 commits what the caller tells it to commit. Deciding what
+to commit, when to let it expire, and when to promote it to
+Knowledge is your harness's job. This page lists the patterns that
+work and names what v2 will automate.
 
 ## Why v1 is caller-driven
 
-The right curation policy depends on your agent's job, your domain,
-and your risk tolerance. A coding agent and a customer-support agent
-want different things:
+Curation policy varies by agent type:
 
 - A coding agent might commit at the end of each session with a
   summary of what was changed and why.
@@ -27,9 +20,6 @@ want different things:
   resolved, with the user's preference captured as its own memory.
 - A research agent might commit intermediate findings but discard
   dead-end branches.
-
-Baking any of these in as the default would make Nexus wrong for the
-others. v1 keeps the policy in your hands.
 
 ## Patterns that work today
 
