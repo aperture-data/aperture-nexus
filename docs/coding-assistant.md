@@ -144,7 +144,7 @@ print(f"Session 1: 3 design decisions committed under 'rate-limiter-design' "
 
 Three decisions. Each carries `session_name="rate-limiter-design"` and
 `purpose="Architect a per-user rate limiter for the API"`. That is the
-Context frame future sessions will use to find these back.
+Context frame future sessions will use to find them.
 
 ---
 
@@ -266,7 +266,7 @@ print(f"Session 3: header logic committed under 'rate-limiter-headers' "
 Two searches, one scoped to the design session, the other to the
 implementation session. Both return their respective decisions in the
 same call. The agent now has architecture, implementation state, and
-the new work all in mind.
+the new work all in one scope.
 
 ---
 

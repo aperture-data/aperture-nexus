@@ -121,7 +121,7 @@ Issue a replacement API key for an existing Principal. Generates a new random ke
 
 **Raises:** `NexusValidationError` if `user_id` is empty or does not exist. `NexusStorageError` if ApertureDB rejects the update.
 
-> **v1 caveat.** Not yet validated against a live ApertureDB instance; emits a runtime warning when called.
+> **v1 caveat:** this method has not been validated against a live ApertureDB instance and emits a runtime warning when called.
 
 ```python
 new_key = admin.rotate_key(user_id="alice")
@@ -227,7 +227,7 @@ Generate embeddings and summaries for all items in `info`, then store everything
 
 Requires at least one model configured in `aperture_nexus.json` or supplied via `info.log(embedding_model=...)`.
 
-**Blob-only entries** (e.g. `info.log(blob=pdf_bytes, document_type="pdf")` with no `text=` or `embedding=`) raise `NexusConfigError` because Nexus does not extract text from documents in v1. Options: extract upstream and pass with `text=`, provide a pre-computed embedding, or use `memory.commit()` for opaque storage.
+**Blob-only entries raise `NexusConfigError`.** Nexus does not extract text from documents in v1, so `info.log(blob=pdf_bytes, document_type="pdf")` with no `text=` or `embedding=` is rejected here. Options: extract upstream and pass with `text=`, provide a pre-computed embedding, or use `memory.commit()` for opaque storage.
 
 **Returns:** `str`, the `commit_id`. See `commit()`.
 **Raises:** `NexusConfigError` if no model is configured or if the entry is blob-only; `NexusProcessingError` if model calls fail; `NexusConnectionError`, `NexusStorageError`, `NexusPermissionError`
@@ -298,9 +298,8 @@ for both `text_embedding` and `image_embedding`). Passing
 the text with the CLIP text encoder and searches the image
 descriptor class. If the target modality's configured model does not
 match the model used to embed the query, Nexus logs a warning and the
-search will typically return empty (because the descriptor class name
-includes the model, so a mismatched model targets a set that was
-never written).
+search will typically return empty. The descriptor class name includes
+the model, so a mismatched model targets a set that was never written.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|

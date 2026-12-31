@@ -167,12 +167,6 @@ agent is relying on, updating or discarding beliefs as new evidence
 arrives, and letting recent memories harden into shared Knowledge
 over time.
 
-**Continuity across sessions and tools.** One shared memory backbone
-for every session, tool, and teammate on the same principal. Your
-Claude Code session from this morning, your Cursor session at lunch,
-your teammate joining the project tomorrow all see the same
-accumulated Knowledge and Memory.
-
 **Vector search plus knowledge graph, not vectors alone.** Vector
 search returns the top-K semantically similar chunks and stops. Nexus
 adds the knowledge graph on top, in the same store. Context (who,
@@ -196,7 +190,6 @@ dominated by unfiltered semantic search.
 **Lineage on demand.** Every commit's origin is right there in the same
 graph. Trace a memory back to the interaction that produced it, spot
 duplicates by source, audit what the agent has been relying on.
-Available when you want it, out of the way when you don't.
 
 **Team and department scale.** Adding a user is one call:
 `NexusAdmin.create_principal(user_id=..., organization=...,
@@ -211,11 +204,12 @@ caller's permissions. Self-host on Docker Compose or Kubernetes, or run
 on a cloud ApertureDB instance under your control. No third-party
 service sees your memories or your queries.
 
-**Ready for whatever your work adds next.** Text today; documents,
-images, video, audio, or structured records whenever your agents need
-them. Same store, same graph, same API. The capability is already there
-because ApertureDB is what backs Nexus. No second stack to bolt on, no
-migration when your work grows past chat logs.
+**Ready for whatever your work adds next.** Nexus handles text today;
+documents, images, video, audio, and structured records come from the
+same store, graph, and API whenever your agents need them. The
+capability is already there because ApertureDB is what backs Nexus, so
+no second stack to bolt on and no migration when your work grows past
+chat logs.
 
 ---
 

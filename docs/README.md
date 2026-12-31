@@ -47,9 +47,9 @@ one global pool.
   own working Memory, scoped by principal and department. See
   [Sessions and Participants](concepts.md#sessions-and-participants).
 
-Design-side pages for the two questions prospects ask first:
-[Choosing what to persist](curation.md) and
-[Auditing what your agent read](provenance.md).
+Two design-side pages answer the questions prospects ask first:
+[choosing what to persist](curation.md) and
+[auditing what your agent read](provenance.md).
 
 ---
 

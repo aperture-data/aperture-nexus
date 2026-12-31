@@ -62,8 +62,8 @@ want to trace an answer back to its sources.
 
 Every memory is scoped to a session. Pass `session_name=` to
 `memory.search(filters=...)` to see everything that session wrote
-or read. This is the one-call way to answer "what was the agent
-working with when it made that call?"
+or read. One call answers "what was the agent working with when it
+made that call?"
 
 ```python
 replay = memory.search(filters={"session_name": "ticket-4521"}, k=500)
@@ -99,6 +99,6 @@ richer time filters on `memory.search()`.
 
 ## See also
 
-- [Choosing what to persist](curation.md). The companion page: the
-  decisions you make at write time are what you'll be auditing later.
+- [Choosing what to persist](curation.md): your write-time decisions
+  are what you'll be auditing later.
 - [Concepts: how the three objects relate](concepts.md#how-the-three-objects-relate)

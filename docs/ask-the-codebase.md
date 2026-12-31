@@ -16,7 +16,7 @@ The three retrieval shapes:
 | **Scoped** | `Memory.search(filters={"session_name": ..., "user_id": ..., "department": ...})` | Dropdowns + chips above the chat narrow by PR, principal, or collection — live counts fed by `/counts` |
 | **Lineage** | ApertureDB graph traversal (`_Blob` → `nexus_commit_entry` → `NexusCommit` → `nexus_context_commit` → `NexusContext`) | "Lineage of memory.py" chip walks the graph to surface every PR / commit / principal that ever touched a file |
 
-Live locally at `http://localhost:9001` once ApertureDB is up, the
+Runs locally at `http://localhost:9001` once ApertureDB is up, the
 three ingest scripts have run, and the server is started.
 
 ---
@@ -318,8 +318,8 @@ with anthropic_client.messages.stream(
         yield f"event: chunk\ndata: {json.dumps({'text': text})}\n\n"
 ```
 
-That's the whole stack — ~250 lines of application code around the
-Nexus primitives.
+The whole stack is ~250 lines of application code around the Nexus
+primitives.
 
 ---
 
@@ -394,6 +394,6 @@ Without flags they default to this aperture-nexus checkout. Diagrams
 repos.
 
 A hosted version where visitors paste a public GitHub URL and chat
-with that repo is on the roadmap. The open design question is how to
-isolate per-visitor workspaces inside a shared ApertureDB Cloud
-instance without duplicating the DB per user.
+with that repo is on the roadmap. Isolating per-visitor workspaces
+inside a shared ApertureDB Cloud instance without duplicating the DB
+per user is the open design question.

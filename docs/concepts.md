@@ -64,13 +64,7 @@ new evidence arrives. The **cognition hooks** (*surface*, *update*,
 intervenes in the loop. Nexus provides the substrate; the judgment
 layer sits above.
 
-The Python API objects mirror the KMC concepts directly. `Information`
-is the local Nexus buffer where new content is staged before it
-becomes a memory; `Memory` is the persistent store and its interface
-(the only component that reads or writes ApertureDB); `Context` is
-the frame Nexus stamps on every commit. This page explains what
-each represents, how they relate, and how they map to ApertureDB's
-storage primitives.
+The Python API objects mirror the KMC concepts directly.
 
 > Human-memory parallels (K as durable general knowledge, M as
 > recallable experience, short-term/working memory on the v2 roadmap)
@@ -168,10 +162,10 @@ Key properties:
 - `restrictions`: optional local or global constraints that affect
   what this context can read and write
 
-**Why `purpose` matters:** it is the signal that lets Memory retrieve
-knowledge in the right context. `search(filters={"purpose":
-"customer support"})` returns only entries where that purpose was set;
-without it, results are scoped only by session or organization.
+`purpose` is the signal that lets Memory retrieve knowledge in the
+right context. `search(filters={"purpose": "customer support"})`
+returns only entries where that purpose was set; without it, results
+are scoped only by session or organization.
 
 ---
 

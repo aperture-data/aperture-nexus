@@ -57,7 +57,7 @@ audit trail without any extra storage.
 memory.connect(source=parent_ctx, target=child_ctx, relationship="follows")
 ```
 
-Which pairs well with [auditing what your agent read](provenance.md).
+This pattern pairs well with [auditing what your agent read](provenance.md).
 
 ### Expire on schedule, or isolate by department
 
@@ -94,5 +94,5 @@ is in v1; both are shipping targets for v2.
 ## See also
 
 - [Concepts: the KMC loop](concepts.md#the-kmc-loop)
-- [Auditing what your agent read](provenance.md). The companion to
-  this page: once you've committed, how to see what's being used.
+- [Auditing what your agent read](provenance.md): once you've
+  committed, how to see what your agent is using.
