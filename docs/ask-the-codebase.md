@@ -1,4 +1,4 @@
-# Ask the Codebase: an interactive demo app
+# Ask the Codebase: An Interactive Demo App
 
 A web app that ingests a git repo into Nexus and lets you query it
 three ways: semantic chat, scoped filtering, and graph-walked lineage.
@@ -21,7 +21,7 @@ three ingest scripts have run, and the server is started.
 
 ---
 
-## How this is different from "Coding Assistant with Continuity"
+## How This Is Different from "Coding Assistant with Continuity"
 
 [Coding Assistant with Continuity](./coding-assistant.md) is a *scripted
 API walkthrough*: three sessions over multiple days, showing how
@@ -39,7 +39,7 @@ memory already exists.
 
 ---
 
-## What's ingested
+## What's Ingested
 
 The demo uses the aperture-nexus repo itself as a worked example — Nexus
 remembering Nexus. Three ingest scripts populate a single Nexus session
@@ -58,7 +58,7 @@ connect — a question that touches the architecture surfaces the diagram
 entity *and* the context it lives in *and* the session that groups it
 with the codebase.
 
-## What makes the answers good
+## What Makes the Answers Good
 
 Three choices in the stack matter:
 
@@ -83,7 +83,7 @@ Three choices in the stack matter:
 
 ---
 
-## Running it locally
+## Running It Locally
 
 The full setup — environment, ApertureDB, ingest, LLM key, server
 start — lives in [`demo/webapp/README.md`](https://github.com/aperture-data/aperture-nexus/blob/main/demo/webapp/README.md).
@@ -142,14 +142,14 @@ also reveals the full set of diagrams Nexus knows about.
 
 ---
 
-## How we built it
+## How We Built It
 
 The whole demo rests on five Nexus API calls. The full source is in
 [`demo/webapp/`](https://github.com/aperture-data/aperture-nexus/tree/main/demo/webapp);
 the snippets below strip the error-handling and logging so you can see
 just the Nexus shape.
 
-### 1. Ingesting a file
+### 1. Ingesting a File
 
 For each file we create one `Information` buffer under a `Context`
 keyed to the folder, log the chunks, then commit — one commit per file.
@@ -191,7 +191,7 @@ Everything on that `metadata` dict lands on the stored `Blob` and on
 its `Descriptor`, so later searches can filter by `file_path`, `folder`,
 or any custom key you add — no re-ingest needed.
 
-### 2. Ingesting a git commit (author becomes a Principal)
+### 2. Ingesting a Git Commit (Author Becomes a Principal)
 
 The git-history ingest treats each commit's author as a distinct
 Principal. The commit subject becomes `Context.purpose`, so each commit
@@ -239,7 +239,7 @@ memory.process_and_commit(ctx, info)
 Note the shared `session_name` with the file ingest — a single
 `Memory.search` sees both.
 
-### 3. Ingesting a diagram (paired caption + image)
+### 3. Ingesting a Diagram (Paired Caption + Image)
 
 Each architecture diagram is logged twice: a text caption (BGE-indexed,
 findable by natural-language questions like "show me the architecture")
@@ -271,7 +271,7 @@ info.log(
 memory.process_and_commit(ctx, info)
 ```
 
-### 4. Searching across all three (files + commits + diagrams)
+### 4. Searching Across All Three (Files + Commits + Diagrams)
 
 The webapp's `/search` endpoint is one `Memory.search()` call, filtered
 to the demo session. The embedding model is picked up from
@@ -323,7 +323,7 @@ primitives.
 
 ---
 
-## Adding a new session or principal
+## Adding a New Session or Principal
 
 The whole demo workspace — three principals, 25+ sessions, 100-ish
 commits, 1,800+ chunks — was built from the same four API calls
@@ -380,7 +380,7 @@ needing a separate index per episode.
 
 ---
 
-## Try it on your own repo
+## Try It on Your Own Repo
 
 Both ingest scripts take a `--repo` argument:
 

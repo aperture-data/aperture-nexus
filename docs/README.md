@@ -24,7 +24,7 @@ one global pool.
 
 ---
 
-## What you can build with it
+## What You Can Build with It
 
 - **A coding agent that persists across sessions and tools.**
   Your Claude Code at 9am, your Cursor at noon, your teammate

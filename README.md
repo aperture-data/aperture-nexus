@@ -19,7 +19,7 @@ one global pool.
 
 ---
 
-## What you can build with it
+## What You Can Build with It
 
 - **A coding agent that persists across sessions and tools.**
   Your Claude Code at 9am, your Cursor at noon, your teammate
@@ -115,7 +115,7 @@ docker compose down -v   # stop and wipe all data
 
 ---
 
-## Try it on your own repo
+## Try It on Your Own Repo
 
 The CLI walkthrough above is a scripted demo. The command below
 gives you the **ask-the-codebase webapp** (chat plus knowledge
@@ -147,7 +147,7 @@ pieces.
 
 ---
 
-## How it works
+## How It Works
 
 The three building blocks form a continuous loop:
 
@@ -599,7 +599,7 @@ aperture-nexus is released under the [MIT License](LICENSE).
 
 See [CLAUDE.md](CLAUDE.md) for development guidelines, conventions, and PR workflow.
 
-## Existing data and generated files
+## Existing Data and Generated Files
 
 Before reusing a database, check the `nodes` and `edges` in `GetSchema` against
 the class names configured for your application.

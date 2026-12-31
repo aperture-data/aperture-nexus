@@ -3,14 +3,14 @@ title: Choosing what to persist
 description: What should become a memory, when, and in what shape, and why Nexus doesn't decide for you by default.
 ---
 
-# Choosing what to persist
+# Choosing What to Persist
 
 Nexus v1 commits what the caller tells it to commit. Deciding what
 to commit, when to let it expire, and when to promote it to
 Knowledge is your harness's job. This page lists the patterns that
 work and names what v2 will automate.
 
-## Why v1 is caller-driven
+## Why v1 Is Caller-Driven
 
 Curation policy varies by agent type:
 
@@ -21,9 +21,9 @@ Curation policy varies by agent type:
 - A research agent might commit intermediate findings but discard
   dead-end branches.
 
-## Patterns that work today
+## Patterns That Work Today
 
-### Commit at natural turn boundaries, not every tool call
+### Commit at Natural Turn Boundaries, Not Every Tool Call
 
 Avoid committing every intermediate step. Commit at the point where
 the agent would otherwise lose context: end of session, end of task,
@@ -37,7 +37,7 @@ info.log(text=agent_summary, metadata={"task_id": task_id})
 memory.process_and_commit(ctx, info)
 ```
 
-### Separate working memory from durable memory
+### Separate Working Memory from Durable Memory
 
 Use a short-lived session for "what I'm thinking about right now" and
 a longer-lived session for "what I want future agents to find." A
@@ -48,7 +48,7 @@ dedupe before commit. See
 [nexus_v2_short_term_memory](https://github.com/aperture-data/aperture-nexus/issues?q=short-term-memory)
 for the discussion.
 
-### Express lineage with `connect()` so the graph tells you later what mattered
+### Express Lineage with `connect()` so the Graph Tells You Later What Mattered
 
 If one memory produced another, link them. The graph becomes an
 audit trail without any extra storage.
@@ -59,14 +59,14 @@ memory.connect(source=parent_ctx, target=child_ctx, relationship="follows")
 
 This pattern pairs well with [auditing what your agent read](provenance.md).
 
-### Expire on schedule, or isolate by department
+### Expire on Schedule, or Isolate by Department
 
 Nexus does not auto-expire memories in v1. If you need expiry, run a
 periodic job that calls `memory.remove(session_id=...)` for sessions
 older than your retention window. For isolation rather than deletion,
 scope the write with `department=` so retrieval filters can hide it.
 
-### Treat Knowledge as the hardened subset of Memory
+### Treat Knowledge as the Hardened Subset of Memory
 
 Not every memory should become Knowledge. Promote a memory to the
 shared Knowledge baseline only after it has been reviewed: by a
@@ -74,7 +74,7 @@ human, by a reviewer agent, or by a usage threshold ("three
 sessions have relied on this; it's stable"). v1 doesn't automate
 this promotion; it's a convention your harness implements.
 
-## What v2 will add
+## What v2 Will Add
 
 Two opt-in curation surfaces are planned:
 
@@ -91,7 +91,7 @@ Two opt-in curation surfaces are planned:
 Both are described in the [architecture notes](concepts.md). Neither
 is in v1; both are shipping targets for v2.
 
-## See also
+## See Also
 
 - [Concepts: the KMC loop](concepts.md#the-kmc-loop)
 - [Auditing what your agent read](provenance.md): once you've

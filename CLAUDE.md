@@ -1,4 +1,4 @@
-# aperture-nexus, development guide
+# Aperture Nexus Development Guide
 
 ## What This Is
 
@@ -38,7 +38,7 @@ Information — multimodal inputs buffered during a session (no DB touch until c
 Memory     — the engine: commits, processes, connects, and searches
 ```
 
-### Key Design Decisions (do not revisit without discussion)
+### Key Design Decisions (Do Not Revisit Without Discussion)
 
 - **`Memory` is the only thing that writes to ApertureDB** — `Context` and `Information` are data objects only
 - **`Information.log()` validates and normalizes locally** — no model calls, no DB access

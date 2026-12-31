@@ -3,13 +3,13 @@ title: Auditing what your agent read
 description: Every memory in Nexus carries the context that produced it. How to see what your agent relied on for a given answer, correlate agent behaviour to memory changes, and trust or discard what shows up.
 ---
 
-# Auditing what your agent read
+# Auditing What Your Agent Read
 
 Every memory Nexus stores carries the context that produced it, in
 the same graph as the memory itself. This page shows how to pull
 that context back for a given answer or session.
 
-## What's stamped on every commit
+## What's Stamped on Every Commit
 
 Every memory Nexus stores carries, at minimum:
 
@@ -25,9 +25,9 @@ Every memory Nexus stores carries, at minimum:
 
 The audit trail is a side effect of committing.
 
-## Three ways to audit
+## Three Ways to Audit
 
-### 1. Read the metadata on search results
+### 1. Read the Metadata on Search Results
 
 `memory.search()` returns results with the full context stamped. The
 caller can pull the provenance back into the prompt as citations, or
@@ -45,7 +45,7 @@ Most harnesses already log their prompts. Add one line to log the
 retrieved memories' provenance alongside, and you can replay any
 answer later.
 
-### 2. Walk the graph for lineage
+### 2. Walk the Graph for Lineage
 
 Context, Memory, and the connections between them live in the same
 ApertureDB graph. A query like "every memory that touched
@@ -58,7 +58,7 @@ and principal that touched it. The same traversal applies to
 customer tickets, research threads, or any other domain where you
 want to trace an answer back to its sources.
 
-### 3. Replay a session
+### 3. Replay a Session
 
 Every memory is scoped to a session. Pass `session_name=` to
 `memory.search(filters=...)` to see everything that session wrote
@@ -70,7 +70,7 @@ replay = memory.search(filters={"session_name": "ticket-4521"}, k=500)
 # replay is ordered by relevance; sort by created_at for a timeline
 ```
 
-## Correlating behaviour changes to memory changes
+## Correlating Behaviour Changes to Memory Changes
 
 The question "the agent used to answer this well, what changed?"
 is a diff between two timestamps:
@@ -84,7 +84,7 @@ v1 doesn't have `before` and `since` as first-class filter keys. The
 [nexus_v2 memory time ops](concepts.md) issue tracks adding them. For
 now, filter in-process on `created_at`.
 
-## What v2 will add
+## What v2 Will Add
 
 A `memory.explain(result)` convenience that returns the full chain
 behind a specific result (the context, the session, the lineage
@@ -97,7 +97,7 @@ the demo UI (visible today for file-level traces in
 [ask-the-codebase](ask-the-codebase.md), generalising later) and
 richer time filters on `memory.search()`.
 
-## See also
+## See Also
 
 - [Choosing what to persist](curation.md): your write-time decisions
   are what you'll be auditing later.

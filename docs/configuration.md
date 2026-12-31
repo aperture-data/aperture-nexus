@@ -121,7 +121,7 @@ Long text is chunked automatically before embedding. Tune chunk size to your emb
 | `text_chunk_overlap` | `200` | Overlap between consecutive chunks. Must be less than `text_chunk_size`. |
 | `text_chunk_unit` | `"characters"` | `"characters"` (default, no extra deps) or `"tokens"` (requires `python -m pip install '.[tokens]'`). |
 
-### Descriptor indexing
+### Descriptor Indexing
 
 Controls the ApertureDB index kind used for every descriptor class
 Nexus creates. Set per deployment; applies to every model configured

@@ -66,9 +66,6 @@ layer sits above.
 
 The Python API objects mirror the KMC concepts directly.
 
-> Human-memory parallels (K as durable general knowledge, M as
-> recallable experience, short-term/working memory on the v2 roadmap)
-> are a mnemonic, not the product.
 
 ---
 
@@ -393,7 +390,7 @@ ApertureDB native storage primitives:
 
 ![aperture-nexus ApertureDB schema graph](https://raw.githubusercontent.com/aperture-data/aperture-nexus/main/demo/nexus_schema.png)
 
-### Descriptor classes
+### Descriptor Classes
 
 ApertureDB 1.0 stores vectors in explicit descriptor classes. A vector index
 is required for nearest-neighbor search; vectors can also be stored before an
