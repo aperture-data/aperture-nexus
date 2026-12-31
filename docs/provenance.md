@@ -37,7 +37,7 @@ log it to its own observability stack.
 results = memory.search(query="What did we tell the user about SSO?", k=5)
 for r in results:
     print(r.text)
-    print("  from:", r.session_name, "·", r.created_at, "·", r.user_id)
+    print("  from:", r.metadata.get("session_name"), "·", r.created_at, "·", r.user_id)
     print("  tag:", r.metadata.get("ticket_id"))
 ```
 
