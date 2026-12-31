@@ -6,69 +6,50 @@ description: The cognition engine for enterprise AI.
 # aperture-nexus
 
 **The Cognition Engine for Enterprise AI.**
+Shared memory for AI agents, teams, and the tools they use.
 
-aperture-nexus enables AI workflows, agents, and the humans working
-alongside them to establish context, capture knowledge across text,
-images, audio, video, and more, and commit it to memory for search
-and retrieval, powered by [ApertureDB](https://aperturedata.io)'s
-vector search and knowledge graph.
+Most agents forget everything the moment a session ends. The ones
+that try to remember save disconnected text chunks in a vector
+store, with no who did this, no when, no link to the source, no
+sense of what has already been tried. Teams end up with one silo
+per tool and per person, each solving the same problem from scratch.
+
+aperture-nexus is a shared memory layer built on
+[ApertureDB](https://aperturedata.io), the unified graph, vector,
+and multimodal database. Every memory carries the context that
+produced it, connects to existing Knowledge, and is reachable from
+any session, tool, or teammate on the same principal.
 
 ![aperture-nexus hello world](https://raw.githubusercontent.com/aperture-data/aperture-nexus/main/demo/demo.gif)
 
 ---
 
-## Why Nexus
+## What you can build with it
 
-Most memory tools treat agent interactions as disconnected text chunks
-in a vector store. Nothing carries over: not the reasoning, not the
-context, not what actually happened last time. Existing knowledge bases
-get missed, and the original source of information gets lost.
+- **A coding agent that persists across sessions and tools.**
+  Your Claude Code at 9am, your Cursor at noon, your teammate
+  joining tomorrow all see the same accumulated understanding of
+  the codebase. Walkthrough:
+  [ask-the-codebase](ask-the-codebase.md).
 
-Nexus is the memory layer built on ApertureDB, the unified graph,
-vector, and multimodal database already running in production. Here is
-what changes when you use it.
+- **A customer-support agent that learns from past tickets.** The
+  next conversation isn't the first. It carries forward what the
+  user cares about, what has already been tried, and which answers
+  landed. Walkthrough:
+  [customer-support agent](customer-support-agent.md).
 
-**Continuity across sessions and tools.** One shared memory backbone
-for every session, tool, and teammate on the same principal. Your
-Claude Code session from this morning, your Cursor session at lunch,
-your teammate joining the project tomorrow all see the same
-accumulated Knowledge and Memory.
+- **A research agent with provenance.** Every memory can trace back
+  to the interaction, chunk, page, commit, or thread that produced
+  it. See [Auditing what your agent read](provenance.md).
 
-**Vector search plus knowledge graph, not vectors alone.** Vector
-search returns the top-K semantically similar chunks and stops. Nexus
-adds the knowledge graph on top, in the same store. Context (who,
-what, when, why, and how) is stamped on every commit; existing
-Knowledge lives alongside. Retrieval combines vector similarity with
-graph structure, so what comes back is not just "closest in embedding
-space" but the specific Memory plus the Knowledge and Context that
-together form the cognitive basis for answering the question. This
-mirrors how human memory works: recall is scoped by the situation you
-are in (Context) and connected to what you already know (Knowledge),
-not just what feels similar to whatever you are thinking about.
+- **One memory backbone across your company.** Marketing, Support,
+  and Engineering agents share baseline Knowledge but keep their
+  own working Memory, scoped by principal and department. See
+  [Sessions and Participants](concepts.md#sessions-and-participants).
 
-**Lineage on demand.** Every commit's origin is right there in the same
-graph. Trace a memory back to the interaction that produced it, spot
-duplicates by source, audit what the agent has been relying on.
-Available when you want it, out of the way when you don't.
-
-**Team and department scale.** Adding a user is one call:
-`NexusAdmin.create_principal(user_id=..., organization=...,
-department=...)`. Every memory carries the principal, organization, and
-department that created it, and search scopes by that frame
-automatically. One memory backbone across the company, not a silo per
-tool or per person.
-
-**Security and privacy.** Admin credentials live only where principals
-are created, never in application code. Every operation enforces the
-caller's permissions. Self-host on Docker Compose or Kubernetes, or run
-on a cloud ApertureDB instance under your control. No third-party
-service sees your memories or your queries.
-
-**Ready for whatever your work adds next.** Text today; documents,
-images, video, audio, or structured records whenever your agents need
-them. Same store, same graph, same API. The capability is already there
-because ApertureDB is what backs Nexus. No second stack to bolt on, no
-migration when your work grows past chat logs.
+Design-side pages for the two questions prospects ask first:
+[Choosing what to persist](curation.md) and
+[Auditing what your agent read](provenance.md).
 
 ---
 
