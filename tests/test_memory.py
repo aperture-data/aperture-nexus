@@ -62,13 +62,25 @@ def _find_descriptor_set_response(count: int = 0) -> tuple:
 
 def _capture_writes(captured):
     """Record submitted transactions and return a result for every command."""
-    def capture(commands, blobs):
+    def capture(commands, blobs=None):
         captured.append(commands)
         if len(commands) == 1 and "GetIndexes" in commands[0]:
             return _find_descriptor_set_response(count=1)
         return ([{next(iter(command)): {"status": 0}} for command in commands], [])
 
     return capture
+
+
+# Mirrors the 10 property-index CreateIndex calls that
+# Memory._ensure_descriptor_property_indexes issues (once per class per
+# Memory instance). Splat `*_ok_descriptor_property_indexes()` into a
+# side_effect list immediately after the GetIndexes response for a
+# descriptor class.
+_DESCRIPTOR_PROP_INDEX_COUNT = 10
+
+
+def _ok_descriptor_property_indexes() -> list:
+    return [([{"CreateIndex": {"status": 0}}], []) for _ in range(_DESCRIPTOR_PROP_INDEX_COUNT)]
 
 
 def _find_descriptor_response(
@@ -352,6 +364,7 @@ class TestCommitWithDescriptors:
             _ok_conn_response(),                        # session_context + user_context
             _ok_commit_response(),                      # ensure_commit
             _find_descriptor_set_response(count=1),     # _ensure_descriptor_sets (dset exists)
+            *_ok_descriptor_property_indexes(),         # backfill descriptor-property indexes
             _ok_atomic_write_response("AddBlob"),       # 2×Find+AddBlob+AddDesc+3×AddConn
         ]
         memory = _make_memory(mock_connector)
@@ -360,7 +373,7 @@ class TestCommitWithDescriptors:
         vec = np.ones(128, dtype=np.float32)
         info.log(text="hello", embedding=vec, embedding_model="test-model")
         memory.commit(ctx, info)
-        assert mock_connector.query.call_count == 6
+        assert mock_connector.query.call_count == 6 + _DESCRIPTOR_PROP_INDEX_COUNT
 
     def test_creates_descriptor_set_on_first_use(self, mock_connector):
         mock_connector.query.side_effect = [
@@ -369,7 +382,8 @@ class TestCommitWithDescriptors:
             _ok_conn_response(),                        # session_context + user_context
             _ok_commit_response(),                      # ensure_commit
             _find_descriptor_set_response(count=0),     # _ensure_descriptor_sets: not found
-            _ok_response("CreateIndex"),           # create dset
+            _ok_response("CreateIndex"),                # create dset vector index
+            *_ok_descriptor_property_indexes(),         # scope-property indexes on fresh dset
             _ok_atomic_write_response("AddBlob"),       # 2×Find+AddBlob+AddDesc+3×AddConn
         ]
         memory = _make_memory(mock_connector)
@@ -378,7 +392,7 @@ class TestCommitWithDescriptors:
         vec = np.ones(64, dtype=np.float32)
         info.log(text="hello", embedding=vec, embedding_model="test-model")
         memory.commit(ctx, info)
-        assert mock_connector.query.call_count == 7
+        assert mock_connector.query.call_count == 7 + _DESCRIPTOR_PROP_INDEX_COUNT
 
 
 # ---------------------------------------------------------------------------
@@ -404,6 +418,7 @@ class TestProcessAndCommit:
             _ok_conn_response(),                      # session_context + user_context
             _ok_commit_response(),                    # ensure_commit
             _find_descriptor_set_response(count=1),  # _ensure_descriptor_sets (in commit)
+            *_ok_descriptor_property_indexes(),       # scope-property indexes
             _ok_atomic_write_response("AddBlob"),     # 2×Find+AddBlob+AddDesc+3×AddConn
         ]
         memory = _make_memory(mock_connector)
@@ -473,6 +488,7 @@ class TestProcessAndCommit:
             _ok_conn_response(),                     # session/user context
             _ok_commit_response(),                   # ensure_commit
             _find_descriptor_set_response(count=1),  # _ensure_descriptor_sets
+            *_ok_descriptor_property_indexes(),      # scope-property indexes
             _ok_atomic_write_response("AddBlob"),    # blob + descriptor
         ]
         memory = _make_memory(mock_connector)
@@ -519,8 +535,10 @@ class TestVideoClipEmbeddings:
             _ok_conn_response(),                       # session_context + user_context
             _ok_commit_response(),                     # ensure_commit
             _find_descriptor_set_response(count=1),   # _ensure_descriptor_sets (in commit)
+            *_ok_descriptor_property_indexes(),       # scope-property indexes on video dset
             _ok_entry_response("AddVideo"),            # video blob + graph links
             _find_descriptor_set_response(count=1),   # _write_video_clip_descriptors dset check
+            # same video dset, _descriptor_props_indexed cache hits, no CreateIndex calls
             _ok_response("AddDescriptor"),             # clip 1
             _ok_response("AddDescriptor"),             # clip 2
         ]
@@ -586,6 +604,7 @@ class TestVideoClipEmbeddings:
             _ok_conn_response(),                       # session_context + user_context
             _ok_commit_response(),                     # ensure_commit
             _find_descriptor_set_response(count=1),   # _ensure_descriptor_sets (in commit)
+            *_ok_descriptor_property_indexes(),       # scope-property indexes
             _ok_atomic_write_response("AddVideo"),     # 2×Find+AddVideo+AddDesc+3×AddConn
         ]
         memory = _make_memory(mock_connector)
@@ -658,6 +677,7 @@ class TestAsyncProcessAndCommit:
             _ok_conn_response(),                     # session/user context
             _ok_commit_response(),                   # ensure_commit
             _find_descriptor_set_response(count=1),  # _ensure_descriptor_sets
+            *_ok_descriptor_property_indexes(),      # scope-property indexes
             _ok_atomic_write_response("AddBlob"),    # blob + descriptor
         ]
         memory = _make_memory(mock_connector)
@@ -1416,21 +1436,23 @@ class TestEnsureDescriptorSet:
     def test_creates_when_absent(self, mock_connector):
         mock_connector.query.side_effect = [
             _find_descriptor_set_response(count=0),
-            _ok_response("CreateIndex"),
+            _ok_response("CreateIndex"),            # vector index on new dset
+            *_ok_descriptor_property_indexes(),     # scope-property indexes
         ]
         memory = _make_memory(mock_connector)
         vec = np.ones(128, dtype=np.float32)
         memory._ensure_descriptor_set("nexus_text__mymodel", vec, "text", "mymodel", "CS", "HNSW")
-        assert mock_connector.query.call_count == 2
+        assert mock_connector.query.call_count == 2 + _DESCRIPTOR_PROP_INDEX_COUNT
 
     def test_skips_when_exists(self, mock_connector):
         mock_connector.query.side_effect = [
             _find_descriptor_set_response(count=1),
+            *_ok_descriptor_property_indexes(),     # backfill on existing dset
         ]
         memory = _make_memory(mock_connector)
         vec = np.ones(128, dtype=np.float32)
         memory._ensure_descriptor_set("nexus_text__mymodel", vec, "text", "mymodel", "CS", "HNSW")
-        assert mock_connector.query.call_count == 1
+        assert mock_connector.query.call_count == 1 + _DESCRIPTOR_PROP_INDEX_COUNT
 
     def test_find_error_raises_storage_error(self, mock_connector):
         mock_connector.query.side_effect = [
@@ -1896,6 +1918,7 @@ class TestModalityPriority:
             _ok_conn_response(),                      # session_context + user_context
             _ok_commit_response(),                    # ensure_commit
             _find_descriptor_set_response(count=1),  # _ensure_descriptor_sets (image dset)
+            *_ok_descriptor_property_indexes(),      # scope-property indexes
             _ok_atomic_write_response("AddBlob"),     # text blob + descriptor
             _ok_atomic_write_response("AddImage"),    # image + descriptor
         ]
@@ -1950,9 +1973,11 @@ class TestContextEmbedding:
             _ok_conn_response(),                     # session_context + user_context
             _ok_commit_response(),                   # ensure_commit
             _find_descriptor_set_response(count=1),  # _ensure_descriptor_sets
+            *_ok_descriptor_property_indexes(),      # scope-property indexes (main dset)
             _ok_atomic_write_response("AddBlob"),    # text blob+descriptor
             # _write_context_embedding:
             _find_descriptor_set_response(count=1),  # context dset exists
+            *_ok_descriptor_property_indexes(),      # scope-property indexes (context dset)
             _ok_response("AddDescriptor"),           # context descriptor
         ]
         memory = _make_memory(mock_connector)
@@ -1972,7 +1997,9 @@ class TestContextEmbedding:
         mock_embedder.embed_text.assert_called_once_with(
             ["Customer reporting missing order"]
         )
-        assert mock_connector.query.call_count == 8
+        # commit: 6 + 10 prop-idx on content dset. context-embedding:
+        # 2 + 10 prop-idx on context dset (different dset name → not cached).
+        assert mock_connector.query.call_count == 8 + 2 * _DESCRIPTOR_PROP_INDEX_COUNT
 
     def test_skips_context_embedding_when_no_purpose(self, mock_connector):
         """No context embedding is written when ctx.purpose is not set."""
@@ -1985,6 +2012,7 @@ class TestContextEmbedding:
             _ok_conn_response(),                     # session_context + user_context
             _ok_commit_response(),                   # ensure_commit
             _find_descriptor_set_response(count=1),  # _ensure_descriptor_sets
+            *_ok_descriptor_property_indexes(),      # scope-property indexes
             _ok_atomic_write_response("AddBlob"),    # text blob+descriptor
             # no extra queries — context embedding skipped
         ]
@@ -2002,7 +2030,7 @@ class TestContextEmbedding:
 
         assert isinstance(mid, str)
         mock_embedder.embed_text.assert_not_called()
-        assert mock_connector.query.call_count == 6
+        assert mock_connector.query.call_count == 6 + _DESCRIPTOR_PROP_INDEX_COUNT
 
     def test_skips_context_embedding_when_no_model(self, mock_connector):
         """No context embedding when text_embedding model is not configured."""
@@ -2014,6 +2042,7 @@ class TestContextEmbedding:
             _ok_conn_response(),
             _ok_commit_response(),
             _find_descriptor_set_response(count=1),
+            *_ok_descriptor_property_indexes(),
             _ok_atomic_write_response("AddBlob"),
         ]
         memory = _make_memory(mock_connector)
@@ -2025,7 +2054,8 @@ class TestContextEmbedding:
         info.log(text="hello", embedding=vec, embedding_model="other-model")
         mid = memory.process_and_commit(ctx, info)
         assert isinstance(mid, str)
-        assert mock_connector.query.call_count == 6  # no extra descriptor query
+        # no extra context-descriptor query; 6 + prop-idx on the content dset only
+        assert mock_connector.query.call_count == 6 + _DESCRIPTOR_PROP_INDEX_COUNT
 
     def test_context_descriptor_properties_include_purpose(self, mock_connector):
         """Descriptor written for the context carries purpose and ctx metadata."""

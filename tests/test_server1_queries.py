@@ -19,12 +19,19 @@ def _graph_module():
 
 
 def test_descriptor_index_metadata_and_explicit_engine(mock_connector):
+    # _ensure_descriptor_set also issues scope-property CreateIndex calls
+    # after the vector-index CreateIndex. Enough side-effects to cover them.
+    from aperture_nexus.memory import _DESCRIPTOR_SCOPE_INDEX_PROPERTIES
+    scope_index_ok = [([{'CreateIndex': {'status': 0}}], [])
+                      for _ in _DESCRIPTOR_SCOPE_INDEX_PROPERTIES]
     mock_connector.query.side_effect = [
         ([{'GetIndexes': {'status': 0, 'indexes': []}}], []),
         ([{'CreateIndex': {'status': 0}}], []),
+        *scope_index_ok,
     ]
     memory = Memory(db_client=mock_connector)
     memory._ensure_descriptor_set('nexus_text__model', np.ones(4), 'text', 'model', 'CS', 'HNSW')
+    # The vector-index CreateIndex is call index 1 (GetIndexes is 0).
     query = mock_connector.query.call_args_list[1].args[0][0]['CreateIndex']
     assert query == {
         'target': 'descriptor', 'class': 'nexus_text__model',
@@ -53,14 +60,22 @@ def test_existing_descriptor_configuration_is_not_silently_replaced(mock_connect
 
 
 def test_existing_index_accepts_server_metric_array_and_retains_metadata(mock_connector):
+    from aperture_nexus.memory import _DESCRIPTOR_SCOPE_INDEX_PROPERTIES
     metadata = {'embeddings_model': 'model', 'modality': 'text', 'fingerprint': 'sha256:test'}
-    mock_connector.query.return_value = ([{'GetIndexes': {'status': 0, 'indexes': [{
+    get_indexes_response = ([{'GetIndexes': {'status': 0, 'indexes': [{
         'kind': 'hnsw', 'params': {'dimensions': 4, 'metric': ['CS']},
         'metadata': metadata,
     }]}}], [])
+    # One GetIndexes followed by the scope-property CreateIndex backfill
+    # calls (each with its own CreateIndex-shape success response so
+    # execute_query's cmd/response alignment check passes).
+    mock_connector.query.side_effect = [
+        get_indexes_response,
+        *[([{'CreateIndex': {'status': 0}}], []) for _ in _DESCRIPTOR_SCOPE_INDEX_PROPERTIES],
+    ]
     Memory(db_client=mock_connector)._ensure_descriptor_set(
         'nexus_text__model', np.ones(4), 'text', 'model', 'CS', 'HNSW')
-    assert mock_connector.query.call_count == 1
+    assert mock_connector.query.call_count == 1 + len(_DESCRIPTOR_SCOPE_INDEX_PROPERTIES)
     assert metadata['fingerprint'] == 'sha256:test'
 
 
