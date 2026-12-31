@@ -42,6 +42,51 @@ def test_reuses_vector_index_and_retains_customer_metadata(memory_engine, test_p
 
 
 @pytest.mark.integration
+def test_acorn_engine_creates_index_and_runs_scoped_knn(memory_engine, test_principal):
+    """ACORN is a valid descriptor_engine on 1.0: the class gets created
+    with kind:acorn, and a scope-filtered FindDescriptor returns results
+    via the ACORN-native filtered-KNN path (not HNSW)."""
+    name = f'acorn-{uuid.uuid4().hex[:10]}'
+    sid_a = f'nexus-acorn-a-{name}'
+    sid_b = f'nexus-acorn-b-{name}'
+    descriptor_class = f'nexus_text__{name}'
+    selector = {'target': 'descriptor', 'class': descriptor_class,
+                'property': '_blob', 'kind': 'acorn'}
+
+    # Swap the memory engine's configured kind to ACORN for this test only.
+    original_engine = memory_engine._cfg.processing.descriptor_engine
+    memory_engine._cfg.processing.descriptor_engine = 'ACORN'
+    try:
+        # Two sessions share the descriptor class but have distinct content.
+        for sid, text in ((sid_a, 'alpha-marker'), (sid_b, 'beta-marker')):
+            ctx = Context(principal=test_principal, session_id=sid)
+            info = Information(context_id=ctx.id)
+            info.log(text=text, embedding=np.array([1., 0., 0., 0.],
+                                                   dtype=np.float32),
+                     embedding_model=name)
+            memory_engine.commit(ctx, info)
+
+        # The class should exist with kind:acorn (not hnsw).
+        response, _ = memory_engine._db.query([{'GetIndexes': selector}])
+        indexes = response[0]['GetIndexes']['indexes']
+        assert any(ix['kind'] == 'acorn' for ix in indexes), (
+            f"expected kind:acorn on {descriptor_class}, got {indexes!r}")
+
+        # Scope-filtered KNN should return only the session_a result.
+        results = memory_engine.search(
+            query=np.array([1., 0., 0., 0.], dtype=np.float32),
+            modality='text', embedding_model=name,
+            filters={'session_id': sid_a}, return_content=True,
+        )
+        assert {result.content for result in results} == {b'alpha-marker'}
+    finally:
+        memory_engine._cfg.processing.descriptor_engine = original_engine
+        memory_engine.remove(session_id=sid_a)
+        memory_engine.remove(session_id=sid_b)
+        memory_engine._db.query([{'RemoveIndex': selector}])
+
+
+@pytest.mark.integration
 def test_remove_keeps_other_app_native_objects(memory_engine, test_principal):
     sid = f'nexus-scope-{uuid.uuid4().hex[:10]}'
     foreign_class = f'OtherApp{uuid.uuid4().hex[:10]}'
