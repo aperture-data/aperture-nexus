@@ -1,7 +1,11 @@
-# aperture-nexus
+# Aperture Nexus
 
-**The Cognition Engine for Enterprise AI.**
-Shared memory for AI agents, teams, and the tools they use.
+Agents that remember across sessions, tools, and model providers,
+without moving your data each time. Fresh memory, lower token
+spend, preferences that stick, and every answer traceable to what
+the agent actually read. Cognition infrastructure for AI agents,
+built on [ApertureDB](https://aperturedata.io). We call it the
+Cognition Engine.
 
 Most agents forget everything the moment a session ends. The ones
 that try to remember save disconnected text chunks in a vector
@@ -9,11 +13,11 @@ store, with no who did this, no when, no link to the source, no
 sense of what has already been tried. Teams end up with one silo
 per tool and per person, each solving the same problem from scratch.
 
-aperture-nexus is a shared memory layer built on
-[ApertureDB](https://aperturedata.io), the unified graph, vector,
-and multimodal database. Every memory carries the context that
-produced it, connects to existing Knowledge, and is reachable from
-any session, tool, or teammate on the same principal.
+Aperture Nexus is the memory, context, and knowledge layer built
+on ApertureDB (the unified graph, vector, and multimodal database).
+Every memory carries the context that produced it, connects to
+existing Knowledge, and is reachable from any session, tool, or
+teammate on the same principal.
 
 ![aperture-nexus hello world](demo/demo.gif)
 

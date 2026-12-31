@@ -121,6 +121,24 @@ Long text is chunked automatically before embedding. Tune chunk size to your emb
 | `text_chunk_overlap` | `200` | Overlap between consecutive chunks. Must be less than `text_chunk_size`. |
 | `text_chunk_unit` | `"characters"` | `"characters"` (default, no extra deps) or `"tokens"` (requires `python -m pip install '.[tokens]'`). |
 
+### Descriptor indexing
+
+Controls the ApertureDB index kind used for every descriptor class
+Nexus creates. Set per deployment; applies to every model configured
+under `models` above.
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `descriptor_engine` | `"HNSW"` | Case-sensitive. One of `"HNSW"` (approximate nearest-neighbor, best speed/recall tradeoff for unfiltered semantic search), `"ACORN"` (filtered KNN that stays fast when queries narrow by a scope field; recommended for multi-tenant and per-session memory workloads), `"Flat"` (exact, slow at scale), or `"IVF"` (IVF quantized). Lowercase values are rejected at config load. |
+| `descriptor_metric` | `"CS"` | Distance metric for the vector index. `"CS"` for cosine similarity (recommended), `"L2"` for Euclidean, `"IP"` for inner product. |
+
+Pick `"ACORN"` when your retrieval is dominated by scope-filtered
+queries (one user's memory, one session's memory, one department's
+memory). Pick `"HNSW"` when retrieval is mostly unfiltered semantic
+search across the whole corpus. The two cannot be mixed in a single
+descriptor class on 1.0; changing `descriptor_engine` after a class
+has been created does not migrate the existing index.
+
 ### Video Processing
 
 Videos are split into clip segments. Each segment gets one embedding (mean of CLIP frame embeddings within that segment) stored as one `Descriptor` in ApertureDB with `start_frame`/`stop_frame` metadata. This preserves temporal structure: a text query finds the specific segment of a video that matches, not just whether the video matches at all.

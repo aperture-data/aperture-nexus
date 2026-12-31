@@ -1,14 +1,17 @@
-# aperture-nexus — Development Guide
+# aperture-nexus, development guide
 
 ## What This Is
 
-**The Cognition Engine for Enterprise AI.**
+**Cognition infrastructure for AI agents, built on ApertureDB. We
+call it the Cognition Engine.**
 
-aperture-nexus enables enterprise AI agents to establish relations for
-context, capture knowledge across text, images, video, and documents,
-and commit it to memory for search and retrieval. It uses **ApertureDB**
-as its storage and query backend, leveraging ApertureDB's vector search,
-knowledge graph, and multimodal data capabilities.
+Aperture Nexus (the `aperture-nexus` package) lets AI agents
+remember across sessions, tools, and model providers, with
+provenance you can audit and scope you can enforce. It captures
+knowledge across text, images, video, and documents, and commits
+it to memory for search and retrieval. It uses **ApertureDB** as
+its storage and query backend, leveraging ApertureDB's vector
+search, knowledge graph, and multimodal data capabilities.
 
 The three building blocks — **Knowledge** (what was captured),
 **Memory** (the engine that stores and retrieves it), and **Context**
