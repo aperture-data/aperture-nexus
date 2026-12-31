@@ -5,19 +5,19 @@ description: Cognition infrastructure for AI agents, built on ApertureDB. We cal
 
 # Aperture Nexus
 
-Agents that remember across sessions, tools, and model providers,
-without moving your data each time. Fresh memory, lower token
-spend, preferences that stick, and every answer traceable to what
-the agent actually read. Cognition infrastructure for AI agents,
-built on [ApertureDB](https://aperturedata.io). We call it the
-Cognition Engine.
+Aperture Nexus lets your agents remember across sessions, tools,
+and model providers, without moving your data each time. Memory
+stays fresh, token spend drops, preferences stick, and every
+answer is traceable to what the agent actually read. Nexus is the
+Cognition Engine: cognition infrastructure for AI agents, built
+on [ApertureDB](https://aperturedata.io).
 
 Aperture Nexus is the memory, context, and knowledge layer built
 on ApertureDB (the unified graph, vector, and multimodal database).
 Every memory is stamped with who committed it, when, in which
-session, and why. It connects to existing Knowledge in the graph
-and is reachable from any session, tool, or teammate on the same
-principal.
+session, and why. Those stamps are the scope. Knowledge is not
+one global pool; each principal retrieves the subset that matches
+its scope (session, user, department, or organization).
 
 ![aperture-nexus hello world](https://raw.githubusercontent.com/aperture-data/aperture-nexus/main/demo/demo.gif)
 
