@@ -129,15 +129,16 @@ under `models` above.
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| `descriptor_engine` | `"HNSW"` | Case-sensitive. One of `"HNSW"` (approximate nearest-neighbor, best speed/recall tradeoff for unfiltered semantic search), `"ACORN"` (filtered KNN that stays fast when queries narrow by a scope field; recommended for multi-tenant and per-session memory workloads), `"Flat"` (exact, slow at scale), or `"IVF"` (IVF quantized). Lowercase values are rejected at config load. |
+| `descriptor_engine` | `"ACORN"` | Case-sensitive. One of `"ACORN"` (filtered KNN that stays fast when queries narrow by scope; the default because most Nexus retrieval is scope-filtered), `"HNSW"` (approximate nearest-neighbor without filter awareness; better for unfiltered semantic search across the entire corpus), `"Flat"` (exact, slow at scale), or `"IVF"` (IVF quantized). Lowercase values are rejected at config load. |
 | `descriptor_metric` | `"CS"` | Distance metric for the vector index. `"CS"` for cosine similarity (recommended), `"L2"` for Euclidean, `"IP"` for inner product. |
 
-Pick `"ACORN"` when your retrieval is dominated by scope-filtered
-queries (one user's memory, one session's memory, one department's
-memory). Pick `"HNSW"` when retrieval is mostly unfiltered semantic
-search across the whole corpus. The two cannot be mixed in a single
-descriptor class on 1.0; changing `descriptor_engine` after a class
-has been created does not migrate the existing index.
+The default `"ACORN"` matches Nexus's typical workload: every memory
+carries scope (session, user, department, organization) and most
+retrieval queries filter by that scope. Override with `"HNSW"` when
+retrieval is dominated by unfiltered semantic search across the whole
+corpus. The two cannot be mixed in a single descriptor class on
+ApertureDB 1.0; changing `descriptor_engine` after a class has been
+created does not migrate the existing index.
 
 ### Video Processing
 

@@ -57,7 +57,7 @@ def _find_response(count: int = 0, entities: list | None = None) -> tuple:
 
 
 def _find_descriptor_set_response(count: int = 0) -> tuple:
-    return ([{"GetIndexes": {"status": 0, "indexes": [{"kind": "hnsw"}] * count}}], [])
+    return ([{"GetIndexes": {"status": 0, "indexes": [{"kind": "acorn"}] * count}}], [])
 
 
 def _capture_writes(captured):
@@ -1441,7 +1441,7 @@ class TestEnsureDescriptorSet:
         ]
         memory = _make_memory(mock_connector)
         vec = np.ones(128, dtype=np.float32)
-        memory._ensure_descriptor_set("nexus_text__mymodel", vec, "text", "mymodel", "CS", "HNSW")
+        memory._ensure_descriptor_set("nexus_text__mymodel", vec, "text", "mymodel", "CS", "ACORN")
         assert mock_connector.query.call_count == 2 + _DESCRIPTOR_PROP_INDEX_COUNT
 
     def test_skips_when_exists(self, mock_connector):
@@ -1451,7 +1451,7 @@ class TestEnsureDescriptorSet:
         ]
         memory = _make_memory(mock_connector)
         vec = np.ones(128, dtype=np.float32)
-        memory._ensure_descriptor_set("nexus_text__mymodel", vec, "text", "mymodel", "CS", "HNSW")
+        memory._ensure_descriptor_set("nexus_text__mymodel", vec, "text", "mymodel", "CS", "ACORN")
         assert mock_connector.query.call_count == 1 + _DESCRIPTOR_PROP_INDEX_COUNT
 
     def test_find_error_raises_storage_error(self, mock_connector):
@@ -1463,7 +1463,7 @@ class TestEnsureDescriptorSet:
         vec = np.ones(128, dtype=np.float32)
         with pytest.raises(NexusStorageError):
             memory._ensure_descriptor_set("nexus_text__mymodel", vec,
-                                          "text", "mymodel", "CS", "HNSW")
+                                          "text", "mymodel", "CS", "ACORN")
 
     def test_infers_dimensions_from_embedding(self, mock_connector):
         captured = []
@@ -1477,7 +1477,7 @@ class TestEnsureDescriptorSet:
         mock_connector.query.side_effect = side_effect
         memory = _make_memory(mock_connector)
         vec = np.ones(256, dtype=np.float32)
-        memory._ensure_descriptor_set("nexus_text__mymodel", vec, "text", "mymodel", "CS", "HNSW")
+        memory._ensure_descriptor_set("nexus_text__mymodel", vec, "text", "mymodel", "CS", "ACORN")
         add_cmd = next(c for c in captured if "CreateIndex" in c)
         assert add_cmd["CreateIndex"]["params"]["dimensions"] == 256
 
