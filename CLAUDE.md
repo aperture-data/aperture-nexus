@@ -2,8 +2,8 @@
 
 ## What This Is
 
-**Cognition infrastructure for AI agents, built on ApertureDB. We
-call it the Cognition Engine.**
+**Aperture Nexus is the Cognition Engine: cognition infrastructure
+for AI agents, built on ApertureDB.**
 
 Aperture Nexus (the `aperture-nexus` package) lets AI agents
 remember across sessions, tools, and model providers, with
