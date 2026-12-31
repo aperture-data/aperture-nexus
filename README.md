@@ -10,9 +10,10 @@ on [ApertureDB](https://aperturedata.io).
 Aperture Nexus is the memory, context, and knowledge layer built
 on ApertureDB (the unified graph, vector, and multimodal database).
 Every memory is stamped with who committed it, when, in which
-session, and why. Those stamps are the scope. Knowledge is not
-one global pool; each principal retrieves the subset that matches
-its scope (session, user, department, or organization).
+session, and why. These stamps are the scope, and scope controls
+what each principal reaches. A query from within a session, user,
+department, or organization returns the subset that matches, not
+one global pool.
 
 ![aperture-nexus hello world](demo/demo.gif)
 

@@ -6,9 +6,9 @@ sidebar_position: 1
 
 # Concepts
 
-Aperture Nexus is cognition infrastructure for AI agents, built on
-ApertureDB. We call it the Cognition Engine. It is built around the
-**KMC model**: three concepts that together let a system remember,
+Aperture Nexus is the Cognition Engine: cognition infrastructure
+for AI agents, built on ApertureDB. It is built around the **KMC
+model**: three concepts that together let a system remember,
 retrieve, and reason continuously, the way real teams work.
 
 - **Knowledge (K)**: the general facts and relationships that don't
