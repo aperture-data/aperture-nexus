@@ -171,7 +171,7 @@ fi
 # ---------------------------------------------------------------------------
 step "starting webapp"
 [[ -f "$WEBAPP_PID_FILE" ]] && kill "$(cat "$WEBAPP_PID_FILE")" 2>/dev/null || true
-(cd "$REPO_ROOT" && nohup python3 -m uvicorn demo.webapp.app:app --host 0.0.0.0 --port 9001 \
+(cd "$REPO_ROOT" && nohup python3 -m uvicorn demo.webapp.app:app --host 127.0.0.1 --port 9001 \
   > "$WEBAPP_LOG_FILE" 2>&1 & echo $! > "$WEBAPP_PID_FILE")
 
 for _ in $(seq 1 30); do
