@@ -100,7 +100,11 @@ if [[ "$COMPOSE_VER" != "unknown" ]]; then
 fi
 
 PY_VER=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
-case "$PY_VER" in 3.10|3.11|3.12|3.13|3.14) ok "python $PY_VER" ;; *) fail "python 3.10+ required (found $PY_VER)" ;; esac
+if python3 -c 'import sys; raise SystemExit(sys.version_info < (3, 10))'; then
+  ok "python $PY_VER"
+else
+  fail "python 3.10+ required (found $PY_VER)"
+fi
 
 # ---------------------------------------------------------------------------
 # Resolve target repo
