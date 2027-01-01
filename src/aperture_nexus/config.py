@@ -234,11 +234,17 @@ class ProcessingConfig(BaseModel):
             "Also supported: 'L2', 'IP'."
         ),
     )
-    descriptor_engine: str = Field(
-        default="HNSW",
+    descriptor_engine: Literal["HNSW", "ACORN", "Flat", "IVF"] = Field(
+        default="ACORN",
         description=(
-            "Index engine for ApertureDB descriptor classes. "
-            "'HNSW' = approximate nearest-neighbor, best speed/recall tradeoff (default). "
+            "Index engine for ApertureDB descriptor classes. Case-sensitive: "
+            "ApertureDB 1.0 rejects lowercase variants at query time. "
+            "'ACORN' is filtered KNN that stays fast when queries narrow by "
+            "scope (session_id, user_id, department, organization). Default, "
+            "because most Nexus retrieval queries are scope-filtered. "
+            "'HNSW' is approximate nearest-neighbor without filter awareness; "
+            "better for workloads dominated by unfiltered semantic search "
+            "across the entire corpus. "
             "Also supported: 'Flat' (exact, slow at scale), 'IVF' (IVF quantized)."
         ),
     )

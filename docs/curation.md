@@ -1,0 +1,98 @@
+---
+title: Choosing what to persist
+description: What should become a memory, when, and in what shape, and why Nexus doesn't decide for you by default.
+---
+
+# Choosing What to Persist
+
+Nexus v1 commits what the caller tells it to commit. Deciding what
+to commit, when to let it expire, and when to promote it to
+Knowledge is your harness's job. This page lists the patterns that
+work and names what v2 will automate.
+
+## Why v1 Is Caller-Driven
+
+Curation policy varies by agent type:
+
+- A coding agent might commit at the end of each session with a
+  summary of what was changed and why.
+- A customer-support agent might commit after every ticket is
+  resolved, with the user's preference captured as its own memory.
+- A research agent might commit intermediate findings but discard
+  dead-end branches.
+
+## Patterns That Work Today
+
+### Commit at Natural Turn Boundaries, Not Every Tool Call
+
+Avoid committing every intermediate step. Commit at the point where
+the agent would otherwise lose context: end of session, end of task,
+end of ticket. One `process_and_commit()` call per turn, carrying the
+turn's outcome in `Information`, is almost always right.
+
+```python
+# At the end of the agent's turn, not inside the loop
+info = Information(context_id=ctx.id)
+info.log(text=agent_summary, metadata={"task_id": task_id})
+memory.process_and_commit(ctx, info)
+```
+
+### Separate Working Memory from Durable Memory
+
+Use a short-lived session for "what I'm thinking about right now" and
+a longer-lived session for "what I want future agents to find." A
+single principal can own both.
+
+The v2 roadmap includes an explicit short-term memory layer with
+dedupe before commit. See
+[nexus_v2_short_term_memory](https://github.com/aperture-data/aperture-nexus/issues?q=short-term-memory)
+for the discussion.
+
+### Express Lineage with `connect()` so the Graph Tells You Later What Mattered
+
+If one memory produced another, link them. The graph becomes an
+audit trail without any extra storage.
+
+```python
+memory.connect(source=parent_ctx, target=child_ctx, relationship="follows")
+```
+
+This pattern pairs well with [auditing what your agent read](provenance.md).
+
+### Expire on Schedule, or Isolate by Department
+
+Nexus does not auto-expire memories in v1. If you need expiry, run a
+periodic job that calls `memory.remove(session_id=...)` for sessions
+older than your retention window. For isolation rather than deletion,
+scope the write with `department=` so retrieval filters can hide it.
+
+### Treat Knowledge as the Hardened Subset of Memory
+
+Not every memory should become Knowledge. Promote a memory to the
+shared Knowledge baseline only after it has been reviewed: by a
+human, by a reviewer agent, or by a usage threshold ("three
+sessions have relied on this; it's stable"). v1 doesn't automate
+this promotion; it's a convention your harness implements.
+
+## What v2 Will Add
+
+Two opt-in curation surfaces are planned:
+
+- **LLM curation adapter at commit time.** For callers who'd rather
+  not decide, Nexus can run a small LLM at `commit()` to decide what
+  gets persisted, how it's chunked, and whether it supersedes an
+  existing memory. The default stays fast and LLM-free; the adapter
+  is opt-in.
+- **Cognition hooks** (surface, update, enrich, discard). A plugin
+  point for domain-specific rules ("if a memory contains customer
+  data, apply a shorter retention") layered on top of the storage
+  API.
+
+Both are described in the [architecture notes](concepts.md). Neither
+is in v1; both are shipping targets for v2.
+
+## See Also
+
+- [Concepts: the KMC loop](concepts.md#the-kmc-loop)
+- [Auditing what your agent read](provenance.md): once you've
+  committed, how to see what your agent is using.

@@ -1,83 +1,79 @@
-# aperture-nexus
+# Aperture Nexus
 
-**The Cognition Engine for Enterprise AI.**
+Aperture Nexus lets your agents remember across sessions, tools,
+and model providers, without moving your data each time. Memory
+stays fresh, token spend drops, preferences stick, and every
+answer is traceable to what the agent actually read. Nexus is the
+Cognition Engine: cognition infrastructure for AI agents, built
+on [ApertureDB](https://aperturedata.io).
 
-aperture-nexus enables AI workflows, agents, and the humans working
-alongside them to establish context, capture knowledge across text,
-images, audio, video, and more, and commit it to memory for search
-and retrieval, powered by [ApertureDB](https://aperturedata.io)'s
-vector search and knowledge graph.
-
-The three building blocks form a continuous loop: **Knowledge** (the
-shared baseline of facts your systems can rely on), **Memory** (what
-has been captured in each interaction, such as documents, notes,
-images, and facts, accumulated over time from new commits), and
-**Context** (the who / what / when / why / how frame that makes
-retrieval meaningful). New `Information` arrives with `Context`,
-becomes `Memory` when committed, and drives retrieval that reasons
-across Memory and Knowledge together. Results produce new
-Information, and the loop continues. **Cognition** is what this loop
-enables: not just storage and lookup, but the ability to surface
-what an agent is relying on, update or discard beliefs as new
-evidence arrives, and let recent memories harden into shared
-Knowledge over time.
+Aperture Nexus is the memory, context, and knowledge layer built
+on ApertureDB (the unified graph, vector, and multimodal database).
+Every memory is stamped with who committed it, when, in which
+session, and why. These stamps are the scope, and scope controls
+what each principal reaches. A query from within a session, user,
+department, or organization returns the subset that matches, not
+one global pool.
 
 ![aperture-nexus hello world](demo/demo.gif)
 
 ---
 
-## Why Nexus
+## What You Can Build with It
 
-Most memory tools treat agent interactions as disconnected text chunks
-in a vector store. Nothing carries over: not the reasoning, not the
-context, not what actually happened last time. Existing knowledge bases
-get missed, and the original source of information gets lost.
+- **A coding agent that persists across sessions and tools.**
+  Your Claude Code at 9am, your Cursor at noon, your teammate
+  joining tomorrow all see the same accumulated understanding of
+  the codebase. Walkthrough:
+  [ask-the-codebase](docs/ask-the-codebase.md).
 
-Nexus is the memory layer built on ApertureDB, the unified graph,
-vector, and multimodal database already running in production. Here is
-what changes when you use it.
+- **A customer-support agent that learns from past tickets.** The
+  next conversation isn't the first. It carries forward what the
+  user cares about, what has already been tried, and which answers
+  landed. Walkthrough:
+  [customer-support agent](docs/customer-support-agent.md).
 
-**Continuity across sessions and tools.** One shared memory backbone
-for every session, tool, and teammate on the same principal. Your
-Claude Code session from this morning, your Cursor session at lunch,
-your teammate joining the project tomorrow all see the same
-accumulated Knowledge and Memory.
+- **A research agent with provenance.** Every memory can trace back
+  to the interaction, chunk, page, commit, or thread that produced
+  it. Audit what your agent is actually relying on. The
+  [ask-the-codebase](docs/ask-the-codebase.md) demo includes a
+  file-lineage graph view that shows this on real git history. See
+  [Auditing what your agent read](docs/provenance.md).
 
-**Vector search plus knowledge graph, not vectors alone.** Vector
-search returns the top-K semantically similar chunks and stops. Nexus
-adds the knowledge graph on top, in the same store. Context (who,
-what, when, why, and how) is stamped on every commit; existing
-Knowledge lives alongside. Retrieval combines vector similarity with
-graph structure, so what comes back is not just "closest in embedding
-space" but the specific Memory plus the Knowledge and Context that
-together form the cognitive basis for answering the question. This
-mirrors how human memory works: recall is scoped by the situation you
-are in (Context) and connected to what you already know (Knowledge),
-not just what feels similar to whatever you are thinking about.
+- **One memory backbone across your company.** Marketing, Support,
+  and Engineering agents share baseline Knowledge but keep their
+  own working Memory, scoped by principal and department. See
+  [Sessions and Participants](docs/concepts.md#sessions-and-participants).
 
-**Lineage on demand.** Every commit's origin is right there in the same
-graph. Trace a memory back to the interaction that produced it, spot
-duplicates by source, audit what the agent has been relying on.
-Available when you want it, out of the way when you don't.
+Separate design-side pages explain
+[choosing what to persist](docs/curation.md) and
+[auditing what your agent read](docs/provenance.md), the two
+questions prospects most commonly ask in the first ten minutes.
 
-**Team and department scale.** Adding a user is one call:
-`NexusAdmin.create_principal(user_id=..., organization=...,
-department=...)`. Every memory carries the principal, organization, and
-department that created it, and search scopes by that frame
-automatically. One memory backbone across the company, not a silo per
-tool or per person.
+---
 
-**Security and privacy.** Admin credentials live only where principals
-are created, never in application code. Every operation enforces the
-caller's permissions. Self-host on Docker Compose or Kubernetes, or run
-on a cloud ApertureDB instance under your control. No third-party
-service sees your memories or your queries.
+## Prerequisites
 
-**Ready for whatever your work adds next.** Text today; documents,
-images, video, audio, or structured records whenever your agents need
-them. Same store, same graph, same API. The capability is already there
-because ApertureDB is what backs Nexus. No second stack to bolt on, no
-migration when your work grows past chat logs.
+All the try-it paths below assume the same base. Install these
+first if you don't already have them:
+
+- **Docker Desktop** (Mac / Windows) or **Docker Engine** (Linux),
+  plus **Docker Compose 2.39.4** or later (required for OCI-sourced
+  compose configs).
+  [Install Docker](https://docs.docker.com/get-started/get-docker/).
+- **ORAS 1.3** (used by Docker Compose to pull the ApertureDB
+  package). [Install ORAS](https://oras.land/docs/installation).
+- **Python 3.10+** for the local SDK and the webapp demo.
+  [python.org](https://www.python.org/downloads/) or
+  `brew install python` on Mac.
+- **git**, pre-installed on most machines; otherwise
+  [git-scm.com](https://git-scm.com/downloads).
+- Roughly 4 GB free RAM and 10 GB disk for the ApertureDB images
+  on first pull.
+
+Optional (unlocks LLM-synthesised answers in the webapp path): an
+**Anthropic** or **OpenAI** API key, exported as `ANTHROPIC_API_KEY`
+or `OPENAI_API_KEY` before launching.
 
 ---
 
@@ -116,6 +112,105 @@ docker compose down -v   # stop and wipe all data
 > guided walkthrough that creates and cleans up all demo data automatically.
 > To start a persistent ApertureDB stack for your own development (without
 > the demo), follow the [ApertureDB setup instructions](#aperturedb).
+
+---
+
+## Try It on Your Own Repo
+
+The CLI walkthrough above is a scripted demo. The command below
+gives you the **ask-the-codebase webapp** (chat plus knowledge
+graph) running locally against **any git repo on your machine**:
+
+```bash
+git clone https://github.com/aperture-data/aperture-nexus
+cd aperture-nexus
+./demo/webapp/try-on-my-repo.sh /path/to/your/repo
+```
+
+The script does the whole chain: brings up ApertureDB, installs
+the webapp's Python deps, ingests your repo's files and git
+history, starts the webapp. First run takes 5-10 minutes depending
+on repo size. Re-runs start in seconds. When it says `webapp ready`,
+open <http://localhost:9001>.
+
+Stop everything when you're done:
+
+```bash
+./demo/webapp/try-on-my-repo.sh --down
+```
+
+Running the script with no path points it at the aperture-nexus
+checkout itself (same content as the hosted demo). See
+[demo/webapp/README.md](demo/webapp/README.md) for the manual
+step-by-step if the script breaks or you want to understand the
+pieces.
+
+---
+
+## How It Works
+
+The three building blocks form a continuous loop:
+
+- **Knowledge (K):** the shared baseline of facts your systems can
+  rely on.
+- **Memory (M):** what has been captured in each interaction
+  (documents, notes, images, facts), accumulated over time from new
+  commits.
+- **Context (C):** the who, what, when, why, and how frame stamped
+  on every commit.
+
+New `Information` arrives with `Context`, becomes `Memory` when
+committed, and drives retrieval that reasons across Memory and
+Knowledge together. Results produce new Information, and the loop
+continues. Cognition is what this loop enables: surfacing what an
+agent is relying on, updating or discarding beliefs as new evidence
+arrives, and letting recent memories harden into shared Knowledge
+over time.
+
+**Vector search plus knowledge graph, not vectors alone.** Vector
+search returns the top-K semantically similar chunks and stops. Nexus
+adds the knowledge graph on top, in the same store. Context (who,
+what, when, why, and how) is stamped on every commit; existing
+Knowledge lives alongside. Retrieval combines vector similarity with
+graph structure, so what comes back is not just "closest in embedding
+space" but the specific Memory plus the Knowledge and Context that
+together form the cognitive basis for answering the question. This
+mirrors how human memory works: recall is scoped by the situation you
+are in (Context) and connected to what you already know (Knowledge),
+not just what feels similar to whatever you are thinking about.
+
+**Filtered KNN that stays fast as the corpus grows.** Nexus defaults
+to ACORN, ApertureDB's filtered-KNN engine, because most retrieval
+queries narrow by scope (per-session, per-user, per-department). The
+cost scales with the filtered subset rather than the whole descriptor
+class. Override with `descriptor_engine: "HNSW"` in
+`aperture_nexus.json` for workloads dominated by unfiltered search:
+cross-tenant admin queries over the whole corpus, or searching a
+shared Knowledge base that is not scoped by principal.
+
+**Lineage on demand.** Every commit's origin is right there in the same
+graph. Trace a memory back to the interaction that produced it, spot
+duplicates by source, audit what the agent has been relying on.
+
+**Team and department scale.** Adding a user is one call:
+`NexusAdmin.create_principal(user_id=..., organization=...,
+department=...)`. Every memory carries the principal, organization, and
+department that created it, and search scopes by that frame
+automatically. One memory backbone across the company, not a silo per
+tool or per person.
+
+**Security and privacy.** Admin credentials live only where principals
+are created, never in application code. Every operation enforces the
+caller's permissions. Self-host on Docker Compose or Kubernetes, or run
+on a cloud ApertureDB instance under your control. No third-party
+service sees your memories or your queries.
+
+**Ready for whatever your work adds next.** Nexus handles text today;
+documents, images, video, audio, and structured records come from the
+same store, graph, and API whenever your agents need them. The
+capability is already there because ApertureDB is what backs Nexus, so
+no second stack to bolt on and no migration when your work grows past
+chat logs.
 
 ---
 
@@ -162,12 +257,6 @@ results = memory.search(query="missing orders last week")
 ```
 
 ---
-
-Before starting an existing installation, review its data volumes and
-configuration. The local setup does not migrate them.
-
-Nexus stores media in the NexusBlob, NexusImage and NexusVideo classes. Each
-modality and model has a named descriptor class and vector index.
 
 ## Installation
 
@@ -415,8 +504,9 @@ adb-nexus validate --config path/to/x.json
 
 ## Enterprise Design
 
-aperture-nexus is designed for deployment at any scale, from a single
-developer's Claude session to a multi-team organization.
+Aperture Nexus deploys as a single developer's local stack or a
+multi-team shared instance. Nothing in the schema or API changes
+between the two.
 
 ### Credential Separation
 
@@ -494,7 +584,7 @@ v0.1 ships the core Nexus API (commit, search, connect, and authenticate) that i
 
 **Shape what gets built:** [Join the v2 discussion →](https://github.com/aperture-data/aperture-nexus/discussions)
 
-Tell us what you're building and what would unblock you. We prioritize based on real use cases.
+Tell us what you're building and what would unblock you.
 
 ---
 
@@ -510,7 +600,7 @@ aperture-nexus is released under the [MIT License](LICENSE).
 
 See [CLAUDE.md](CLAUDE.md) for development guidelines, conventions, and PR workflow.
 
-## Existing data and generated files
+## Existing Data and Generated Files
 
 Before reusing a database, check the `nodes` and `edges` in `GetSchema` against
 the class names configured for your application.

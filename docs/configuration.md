@@ -121,6 +121,39 @@ Long text is chunked automatically before embedding. Tune chunk size to your emb
 | `text_chunk_overlap` | `200` | Overlap between consecutive chunks. Must be less than `text_chunk_size`. |
 | `text_chunk_unit` | `"characters"` | `"characters"` (default, no extra deps) or `"tokens"` (requires `python -m pip install '.[tokens]'`). |
 
+### Descriptor Indexing
+
+Controls the ApertureDB index kind used for every descriptor class
+Nexus creates. Set per deployment; applies to every model configured
+under `models` above.
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `descriptor_engine` | `"ACORN"` | Case-sensitive. One of `"ACORN"` (filtered KNN that stays fast when queries narrow by scope; the default because most Nexus retrieval is scope-filtered), `"HNSW"` (approximate nearest-neighbor without filter awareness; better for unfiltered semantic search across the entire corpus), `"Flat"` (exact, slow at scale), or `"IVF"` (IVF quantized). Lowercase values are rejected at config load. |
+| `descriptor_metric` | `"CS"` | Distance metric for the vector index. `"CS"` for cosine similarity (recommended), `"L2"` for Euclidean, `"IP"` for inner product. |
+
+The default `"ACORN"` matches Nexus's typical workload: every memory
+carries scope (session, user, department, organization) and most
+retrieval queries filter by that scope. Pick `"HNSW"` when retrieval
+is dominated by unfiltered semantic search across the whole corpus,
+for example:
+
+- A shared Knowledge base queried without scope filters (company-wide
+  documents, product catalogs, public manuals).
+- Cross-tenant admin or analytics workflows that span users or
+  departments (support triage looking at every ticket, trend analysis
+  over the full corpus).
+- Benchmark and evaluation suites comparing semantic retrieval against
+  ground truth without scope filters.
+
+Both engines are covered by live integration tests
+(`test_acorn_engine_creates_index_and_runs_scoped_knn` and
+`test_hnsw_engine_creates_index_and_runs_unfiltered_knn` in
+`tests/integration/test_server1_integration.py`). The two cannot be
+mixed in a single descriptor class on ApertureDB 1.0; changing
+`descriptor_engine` after a class has been created does not migrate
+the existing index.
+
 ### Video Processing
 
 Videos are split into clip segments. Each segment gets one embedding (mean of CLIP frame embeddings within that segment) stored as one `Descriptor` in ApertureDB with `start_frame`/`stop_frame` metadata. This preserves temporal structure: a text query finds the specific segment of a video that matches, not just whether the video matches at all.

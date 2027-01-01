@@ -27,11 +27,6 @@ The demo starts ApertureDB and the Web UI. Explore stored data at
 - Python 3.10 or later
 - [Docker](https://docs.docker.com/get-docker/) with Docker Compose 2.39.4 or later for local setup
 
-### Version compatibility
-
-Use the ApertureDB Python SDK 1.0.3. Before starting an existing installation,
-verify its data volumes and configuration.
-
 ---
 
 ## 1. Install aperture-nexus
