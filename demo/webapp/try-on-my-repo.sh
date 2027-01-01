@@ -43,6 +43,7 @@ WEBAPP_LOG_FILE="/tmp/nexus-webapp.log"
 # aperturedb.env default; callers can override with APERTUREDB_PORT.
 APERTUREDB_PORT="${APERTUREDB_PORT:-55556}"
 export APERTUREDB_PORT
+export APERTUREDB_JSON="${APERTUREDB_JSON:-{\"host\":\"localhost\",\"port\":${APERTUREDB_PORT},\"username\":\"admin\",\"password\":\"admin\",\"use_ssl\":false}}"
 
 TEARDOWN=false
 REPO_PATH=""
