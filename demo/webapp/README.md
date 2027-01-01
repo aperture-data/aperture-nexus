@@ -17,7 +17,7 @@ works on any git repo on disk.
 ## One command
 
 ```bash
-./try-on-my-repo.sh /path/to/your/repo    # from aperture-nexus/
+./demo/webapp/try-on-my-repo.sh /path/to/your/repo    # from aperture-nexus/
 # or, run on aperture-nexus itself:
 ./demo/webapp/try-on-my-repo.sh
 ```
