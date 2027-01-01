@@ -293,9 +293,9 @@ Each result carries:
 - `score`: similarity score (higher = more similar;
   1.0 for metadata-only results)
 - `text`: inline text content (for text entries)
-- `content`: raw bytes for image, video, or blob results; `None` for
-  text (which lives in `text`). Populated by default; set
-  `return_content=False` on `search()` to skip the traversal.
+- `content`: raw bytes for image, video, or blob results from
+  semantic searches when `return_content=True`; `None` for text and
+  metadata-only searches (which do not populate content).
 - `modality`: `"text"` | `"image"` | `"video"` | `"blob"`
 - `context_id`, `session_id`, `user_id`, `created_at`: provenance
 - `start_frame`, `stop_frame`: video clip boundaries (video only)
