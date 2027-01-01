@@ -76,8 +76,9 @@ The question "the agent used to answer this well, what changed?"
 is a diff between two timestamps:
 
 ```python
-before = memory.search(filters={"session_name": s, "before": t0}, k=1000)
-after  = memory.search(filters={"session_name": s, "since":  t0}, k=1000)
+all_results = memory.search(filters={"session_name": s}, k=1000)
+before = [r for r in all_results if r.created_at < t0]
+after  = [r for r in all_results if r.created_at >= t0]
 ```
 
 v1 doesn't have `before` and `since` as first-class filter keys. The
