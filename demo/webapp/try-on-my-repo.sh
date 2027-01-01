@@ -116,7 +116,7 @@ else
   TARGET="$(cd "$REPO_PATH" 2>/dev/null && pwd)" || fail "$REPO_PATH does not exist"
   ok "target: $TARGET"
 fi
-[[ -d "$TARGET/.git" ]] || fail "$TARGET is not a git repo"
+git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1 || fail "$TARGET is not a git repo"
 
 # ---------------------------------------------------------------------------
 # 1. Bring up compose stack (idempotent. docker compose up is a no-op
